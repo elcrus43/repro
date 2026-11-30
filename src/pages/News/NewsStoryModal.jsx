@@ -61,7 +61,7 @@ export function NewsStoryModal({ item, onClose }) {
 
   const [isCarousel, setIsCarousel] = useState(true);
   const [slideIndex, setSlideIndex] = useState(0);
-  const [theme, setTheme] = useState(item?.category === 'memes' ? 'meme' : 'dark');
+  const [theme, setTheme] = useState(item?.category === 'memes' ? 'meme_poster' : 'editorial');
   const [accentColor, setAccentColor] = useState('#0052FF');
   const [badge, setBadge] = useState(preset.badge || 'НОВОСТИ РЫНКА');
   const [headline, setHeadline] = useState(preset.headline || item?.title || '');

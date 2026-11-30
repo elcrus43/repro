@@ -1,30 +1,42 @@
 /**
  * src/pages/News/newsStoryRenderer.js
  *
- * Canvas-рендерер сторис (1080x1920, 9:16) для новостей, мемов и фактов о недвижимости.
- * Поддерживает одиночный слайд и 3-слайдовую карусель с акцентом на фото первоисточника.
- * Использует фирменный шрифт 'Medeo Sans' и дефис '-' вместо длинного тире.
+ * Новая система рендеринга сторис (1080x1920, 9:16), спроектированная с нуля.
+ * 4 самостоятельных визуальных макета:
+ *   - editorial   (Журнал: кремовый/чистый журнальный разворот с фото в рамке)
+ *   - poster      (Постер: полноэкранное фото + кинематографичная типографика)
+ *   - post_card   (Пост-карточка: плавающая карточка первоисточника как в медиа)
+ *   - meme_poster (Мем-постер: высококонтрастный формат для юмора и фактов)
+ *
+ * Поддерживает 1 слайд и 3-слайдовую карусель.
+ * Шрифт: Medeo Sans, типографика: строго дефис '-'.
  */
 
 export const STORY_WIDTH = 1080;
 export const STORY_HEIGHT = 1920;
 
 export const STORY_THEMES = [
-  { id: 'dark', label: 'Тёмная' },
-  { id: 'brand', label: 'Бренд' },
-  { id: 'light', label: 'Светлая' },
-  { id: 'meme', label: 'Мем-стиль' },
+  { id: 'editorial', label: 'Журнал' },
+  { id: 'poster', label: 'Постер' },
+  { id: 'post_card', label: 'Пост-карточка' },
+  { id: 'meme_poster', label: 'Мем-постер' },
 ];
 
 export const STORY_ACCENT_COLORS = [
   '#0052FF',
-  '#0ea5e9',
+  '#0f172a',
   '#10b981',
   '#f97316',
-  '#ef4444',
-  '#8b5cf6',
+  '#e11d48',
+  '#7c3aed',
   '#eab308',
 ];
+
+const FONT = "'Medeo Sans', 'Inter', system-ui, sans-serif";
+
+function cleanText(str) {
+  return String(str || '').replace(/[—–]/g, '-').trim();
+}
 
 function hexToRgba(hex, alpha = 1) {
   if (!hex || typeof hex !== 'string') return `rgba(0, 82, 255, ${alpha})`;
@@ -44,28 +56,28 @@ function hexToRgba(hex, alpha = 1) {
   return `rgba(0, 82, 255, ${alpha})`;
 }
 
-function safeRoundRect(ctx, x, y, w, h, r = 0) {
+function roundRectPath(ctx, x, y, w, h, r = 0) {
   if (typeof ctx.roundRect === 'function') {
     ctx.beginPath();
     ctx.roundRect(x, y, w, h, r);
     return;
   }
-  const radius = Math.min(r, w / 2, h / 2);
+  const rad = Math.min(r, w / 2, h / 2);
   ctx.beginPath();
-  ctx.moveTo(x + radius, y);
-  ctx.lineTo(x + w - radius, y);
-  ctx.quadraticCurveTo(x + w, y, x + w, y + radius);
-  ctx.lineTo(x + w, y + h - radius);
-  ctx.quadraticCurveTo(x + w, y + h, x + w - radius, y + h);
-  ctx.lineTo(x + radius, y + h);
-  ctx.quadraticCurveTo(x, y + h, x, y + h - radius);
-  ctx.lineTo(x, y + radius);
-  ctx.quadraticCurveTo(x, y, x + radius, y);
+  ctx.moveTo(x + rad, y);
+  ctx.lineTo(x + w - rad, y);
+  ctx.quadraticCurveTo(x + w, y, x + w, y + rad);
+  ctx.lineTo(x + w, y + h - rad);
+  ctx.quadraticCurveTo(x + w, y + h, x + w - rad, y + h);
+  ctx.lineTo(x + rad, y + h);
+  ctx.quadraticCurveTo(x, y + h, x, y + h - rad);
+  ctx.lineTo(x, y + rad);
+  ctx.quadraticCurveTo(x, y, x + rad, y);
   ctx.closePath();
 }
 
 export function wrapCanvasText(ctx, text, maxWidth) {
-  const clean = String(text || '').replace(/[—–]/g, '-').trim();
+  const clean = cleanText(text);
   if (!clean) return [];
   const paragraphs = clean.split('\n');
   const lines = [];
@@ -87,184 +99,728 @@ export function wrapCanvasText(ctx, text, maxWidth) {
   return lines;
 }
 
-function drawCoverImage(ctx, img, x, y, w, h) {
+function drawImageCover(ctx, img, x, y, w, h, radius = 0) {
   const iw = img.naturalWidth || img.width;
   const ih = img.naturalHeight || img.height;
   if (!iw || !ih) return;
   const ratio = Math.max(w / iw, h / ih);
   const shiftX = x + (w - iw * ratio) / 2;
   const shiftY = y + (h - ih * ratio) / 2;
+
   ctx.save();
-  ctx.beginPath();
-  ctx.rect(x, y, w, h);
+  if (radius > 0) {
+    roundRectPath(ctx, x, y, w, h, radius);
+  } else {
+    ctx.beginPath();
+    ctx.rect(x, y, w, h);
+  }
   ctx.clip();
   ctx.drawImage(img, 0, 0, iw, ih, shiftX, shiftY, iw * ratio, ih * ratio);
   ctx.restore();
 }
 
-function getThemeColors(theme, accentColor) {
-  const isLight = theme === 'light';
-  const isBrand = theme === 'brand';
-  const isMeme = theme === 'meme';
-
-  return {
-    isLight,
-    isBrand,
-    isMeme,
-    bgTop: isLight ? '#f8fafc' : isBrand ? accentColor : isMeme ? '#18181b' : '#0b1120',
-    bgBottom: isLight ? '#e2e8f0' : isBrand ? '#090d16' : isMeme ? '#09090b' : '#030712',
-    solidFade: isLight ? '#f1f5f9' : isMeme ? '#121215' : '#080c18',
-    textPrimary: isLight ? '#0f172a' : '#ffffff',
-    textSecondary: isLight ? '#334155' : 'rgba(255, 255, 255, 0.88)',
-    textMuted: isLight ? 'rgba(15, 23, 42, 0.62)' : 'rgba(255, 255, 255, 0.68)',
-    cardBg: isLight ? 'rgba(255, 255, 255, 0.94)' : 'rgba(255, 255, 255, 0.08)',
-    cardBorder: isLight ? 'rgba(15, 23, 42, 0.1)' : 'rgba(255, 255, 255, 0.16)',
-    pillBg: isMeme ? '#facc15' : accentColor,
-    pillText: isMeme ? '#09090b' : '#ffffff',
-    phoneColor: isLight ? accentColor : isMeme ? '#facc15' : '#93c5fd',
-  };
-}
-
-function drawBaseBackground(ctx, W, H, colors, accentColor) {
-  const grad = ctx.createLinearGradient(0, 0, 0, H);
-  grad.addColorStop(0, colors.bgTop);
-  grad.addColorStop(1, colors.bgBottom);
-  ctx.fillStyle = grad;
-  ctx.fillRect(0, 0, W, H);
-
-  ctx.save();
-  const glow1 = ctx.createRadialGradient(W * 0.86, H * 0.14, 20, W * 0.86, H * 0.14, 540);
-  glow1.addColorStop(0, hexToRgba(accentColor, colors.isLight ? 0.16 : 0.32));
-  glow1.addColorStop(1, 'transparent');
-  ctx.fillStyle = glow1;
-  ctx.fillRect(0, 0, W, H);
-
-  const glow2 = ctx.createRadialGradient(W * 0.14, H * 0.84, 20, W * 0.14, H * 0.84, 480);
-  glow2.addColorStop(0, hexToRgba(accentColor, colors.isLight ? 0.12 : 0.2));
-  glow2.addColorStop(1, 'transparent');
-  ctx.fillStyle = glow2;
-  ctx.fillRect(0, 0, W, H);
-  ctx.restore();
-}
-
-function drawSlideProgress(ctx, W, padX, slideIndex, totalSlides, colors) {
+function drawProgressBars(ctx, W, padX, slideIndex, totalSlides, activeColor, inactiveColor) {
   if (totalSlides <= 1) return;
-  const gap = 14;
+  const gap = 12;
   const barW = (W - padX * 2 - gap * (totalSlides - 1)) / totalSlides;
-  const y = 52;
   for (let i = 0; i < totalSlides; i++) {
     ctx.save();
-    safeRoundRect(ctx, padX + i * (barW + gap), y, barW, 8, 4);
-    ctx.fillStyle = i === slideIndex
-      ? (colors.isMeme ? '#facc15' : '#ffffff')
-      : 'rgba(255, 255, 255, 0.34)';
+    roundRectPath(ctx, padX + i * (barW + gap), 46, barW, 7, 4);
+    ctx.fillStyle = i === slideIndex ? activeColor : inactiveColor;
     ctx.fill();
     ctx.restore();
   }
 }
 
-function drawBadgeAndSource(ctx, W, padX, y, badge, sourceText, colors, font, overPhoto = false) {
-  const contentW = W - padX * 2;
-  const safeBadge = String(badge || 'НОВОСТИ').toUpperCase().replace(/[—–]/g, '-');
-  ctx.font = `800 26px ${font}`;
-  const badgeTextW = ctx.measureText(safeBadge).width;
-  const badgeW = Math.min(contentW * 0.52, badgeTextW + 48);
-  const badgeH = 54;
+function drawAgentSignature(ctx, x, y, w, agentName, agentPhone, nameColor, phoneColor, align = 'space-between') {
+  const name = cleanText(agentName || 'Ваш риелтор');
+  const phone = cleanText(agentPhone);
 
   ctx.save();
-  safeRoundRect(ctx, padX, y, badgeW, badgeH, 27);
-  ctx.fillStyle = colors.pillBg;
-  ctx.fill();
-  ctx.fillStyle = colors.pillText;
   ctx.textBaseline = 'middle';
-  ctx.fillText(safeBadge, padX + 24, y + badgeH / 2 + 1, badgeW - 48);
+  if (align === 'center') {
+    ctx.textAlign = 'center';
+    ctx.font = `800 32px ${FONT}`;
+    ctx.fillStyle = nameColor;
+    ctx.fillText(name, x + w / 2, y, w);
+    if (phone) {
+      ctx.font = `800 36px ${FONT}`;
+      ctx.fillStyle = phoneColor;
+      ctx.fillText(phone, x + w / 2, y + 48, w);
+    }
+  } else {
+    ctx.textAlign = 'left';
+    ctx.font = `800 30px ${FONT}`;
+    ctx.fillStyle = nameColor;
+    ctx.fillText(name, x, y, w * 0.54);
+    if (phone) {
+      ctx.textAlign = 'right';
+      ctx.font = `800 30px ${FONT}`;
+      ctx.fillStyle = phoneColor;
+      ctx.fillText(phone, x + w, y, w * 0.44);
+    }
+  }
   ctx.restore();
+}
+
+/* ═══════════════════════════════════════════════════════════════
+   МАКЕТ 1: EDITORIAL (Журнал — чистый кремовый/бумажный разворот)
+   ═══════════════════════════════════════════════════════════════ */
+function renderEditorial(ctx, data) {
+  const { W, H, accentColor, badge, sourceText, headline, summary, bullets, cta, agentName, agentPhone, bgImage, slideIndex, totalSlides } = data;
+  const padX = 68;
+  const contentW = W - padX * 2;
+  const paper = '#F7F5F0';
+  const ink = '#141413';
+  const muted = '#6B6860';
+  const lineCol = 'rgba(20, 20, 19, 0.14)';
+
+  ctx.fillStyle = paper;
+  ctx.fillRect(0, 0, W, H);
+
+  drawProgressBars(ctx, W, padX, slideIndex, totalSlides, accentColor, 'rgba(20, 20, 19, 0.14)');
+
+  // Верхняя журнальная линия (шапка)
+  const headerY = totalSlides > 1 ? 92 : 76;
+  ctx.save();
+  ctx.font = `800 24px ${FONT}`;
+  ctx.fillStyle = accentColor;
+  ctx.textBaseline = 'middle';
+  ctx.fillText(cleanText(badge || 'НОВОСТИ').toUpperCase(), padX, headerY, contentW * 0.48);
 
   if (sourceText) {
-    ctx.save();
-    ctx.font = `600 24px ${font}`;
-    ctx.fillStyle = overPhoto ? 'rgba(255, 255, 255, 0.92)' : colors.textMuted;
-    ctx.textBaseline = 'middle';
+    ctx.font = `600 23px ${FONT}`;
+    ctx.fillStyle = muted;
     ctx.textAlign = 'right';
-    ctx.fillText(
-      String(sourceText).replace(/[—–]/g, '-'),
-      W - padX,
-      y + badgeH / 2 + 1,
-      contentW - badgeW - 20
-    );
-    ctx.restore();
+    ctx.fillText(cleanText(sourceText), W - padX, headerY, contentW * 0.5);
   }
 
-  return y + badgeH;
-}
+  ctx.strokeStyle = lineCol;
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.moveTo(padX, headerY + 34);
+  ctx.lineTo(W - padX, headerY + 34);
+  ctx.stroke();
+  ctx.restore();
 
-function drawHeroPhotoBlock(ctx, W, photoH, bgImage, colors) {
-  drawCoverImage(ctx, bgImage, 0, 0, W, photoH);
-
-  // Лёгкое затемнение сверху под индикаторы карусели
-  const topScrim = ctx.createLinearGradient(0, 0, 0, 170);
-  topScrim.addColorStop(0, 'rgba(0, 0, 0, 0.55)');
-  topScrim.addColorStop(1, 'transparent');
-  ctx.fillStyle = topScrim;
-  ctx.fillRect(0, 0, W, 170);
-
-  // Мягкий градиентный переход в цвет фона снизу фото
-  const bottomFade = ctx.createLinearGradient(0, photoH - 280, 0, photoH);
-  bottomFade.addColorStop(0, 'transparent');
-  bottomFade.addColorStop(0.65, hexToRgba(colors.solidFade, 0.72));
-  bottomFade.addColorStop(1, colors.solidFade);
-  ctx.fillStyle = bottomFade;
-  ctx.fillRect(0, photoH - 280, W, 280);
-}
-
-function drawFooterContacts(ctx, W, padX, footerY, cta, agentName, agentPhone, colors, font, showSourceNote = '') {
-  const contentW = W - padX * 2;
-  if (cta) {
+  // Слайд 2: Суть и пронумерованные факты без тяжёлых рамок
+  if (totalSlides > 1 && slideIndex === 1) {
+    let y = headerY + 90;
     ctx.save();
-    safeRoundRect(ctx, padX, footerY, contentW, 88, 24);
-    ctx.fillStyle = colors.pillBg;
-    ctx.fill();
+    ctx.font = `800 22px ${FONT}`;
+    ctx.fillStyle = accentColor;
+    ctx.fillText('01 / ЧТО ПРОИЗОШЛО', padX, y);
+    y += 46;
 
-    ctx.font = `700 29px ${font}`;
-    ctx.fillStyle = colors.pillText;
-    ctx.textBaseline = 'middle';
+    ctx.font = `700 42px ${FONT}`;
+    ctx.fillStyle = ink;
+    ctx.textBaseline = 'top';
+    const sumLines = wrapCanvasText(ctx, summary, contentW).slice(0, 5);
+    for (const l of sumLines) {
+      ctx.fillText(l, padX, y);
+      y += 56;
+    }
+
+    y += 34;
+    ctx.strokeStyle = lineCol;
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(padX, y);
+    ctx.lineTo(W - padX, y);
+    ctx.stroke();
+    y += 52;
+
+    ctx.font = `800 22px ${FONT}`;
+    ctx.fillStyle = accentColor;
+    ctx.fillText('02 / ГЛАВНЫЕ ТЕЗИСЫ', padX, y);
+    y += 52;
+
+    const list = bullets.length > 0 ? bullets : ['Ключевой вывод для покупателей и продавцов', 'На что обратить внимание перед сделкой'];
+    for (let i = 0; i < list.length; i++) {
+      ctx.font = `900 44px ${FONT}`;
+      ctx.fillStyle = accentColor;
+      ctx.fillText(`0${i + 1}`, padX, y - 4);
+
+      ctx.font = `600 33px ${FONT}`;
+      ctx.fillStyle = ink;
+      const bLines = wrapCanvasText(ctx, list[i], contentW - 96).slice(0, 3);
+      let by = y;
+      for (const bl of bLines) {
+        ctx.fillText(bl, padX + 92, by);
+        by += 44;
+      }
+      y = Math.max(y + 84, by + 34);
+    }
+    ctx.restore();
+
+    ctx.save();
+    ctx.font = `700 25px ${FONT}`;
+    ctx.fillStyle = muted;
     ctx.textAlign = 'center';
-    ctx.fillText(String(cta).replace(/[—–]/g, '-'), W / 2, footerY + 44, contentW - 44);
+    ctx.fillText('Комментарий эксперта на следующем слайде ->', W / 2, H - 108);
     ctx.restore();
+    return;
   }
 
-  const contactY = cta ? footerY + 126 : footerY + 40;
-  ctx.save();
-  ctx.textBaseline = 'middle';
-  ctx.font = `800 32px ${font}`;
-  ctx.fillStyle = colors.textPrimary;
-  ctx.fillText(String(agentName || 'Риелтор').replace(/[—–]/g, '-'), padX, contactY, contentW * 0.54);
+  // Слайд 3: Вывод и визитка
+  if (totalSlides > 1 && slideIndex === 2) {
+    let y = headerY + 120;
+    ctx.save();
+    ctx.font = `800 24px ${FONT}`;
+    ctx.fillStyle = accentColor;
+    ctx.fillText('КОММЕНТАРИЙ И КОНТАКТ', padX, y);
+    y += 52;
 
-  if (agentPhone) {
-    ctx.font = `700 32px ${font}`;
-    ctx.fillStyle = colors.phoneColor;
+    ctx.font = `800 48px ${FONT}`;
+    ctx.fillStyle = ink;
+    ctx.textBaseline = 'top';
+    const hLines = wrapCanvasText(ctx, headline, contentW).slice(0, 4);
+    for (const l of hLines) {
+      ctx.fillText(l, padX, y);
+      y += 60;
+    }
+
+    y += 56;
+    roundRectPath(ctx, padX, y, contentW, 440, 32);
+    ctx.fillStyle = '#FFFFFF';
+    ctx.fill();
+    ctx.lineWidth = 2;
+    ctx.strokeStyle = lineCol;
+    ctx.stroke();
+
+    ctx.font = `600 34px ${FONT}`;
+    ctx.fillStyle = ink;
+    const ctaLines = wrapCanvasText(ctx, cta || 'Напишите - разберём, как это влияет на вашу сделку', contentW - 88).slice(0, 3);
+    let cy = y + 54;
+    for (const l of ctaLines) {
+      ctx.fillText(l, padX + 44, cy);
+      cy += 48;
+    }
+
+    ctx.strokeStyle = lineCol;
+    ctx.beginPath();
+    ctx.moveTo(padX + 44, y + 236);
+    ctx.lineTo(W - padX - 44, y + 236);
+    ctx.stroke();
+
+    ctx.font = `900 44px ${FONT}`;
+    ctx.fillStyle = ink;
+    ctx.fillText(cleanText(agentName || 'Ваш риелтор'), padX + 44, y + 272, contentW - 88);
+
+    if (agentPhone) {
+      ctx.font = `800 46px ${FONT}`;
+      ctx.fillStyle = accentColor;
+      ctx.fillText(cleanText(agentPhone), padX + 44, y + 340, contentW - 88);
+    }
+    ctx.restore();
+
+    if (sourceText) {
+      ctx.save();
+      ctx.font = `600 23px ${FONT}`;
+      ctx.fillStyle = muted;
+      ctx.textAlign = 'center';
+      ctx.fillText(`Первоисточник: ${cleanText(sourceText)}`, W / 2, H - 96, contentW);
+      ctx.restore();
+    }
+    return;
+  }
+
+  // Слайд 1 (или одиночный слайд)
+  let y = headerY + 66;
+  if (bgImage) {
+    const imgH = totalSlides > 1 ? 760 : 600;
+    drawImageCover(ctx, bgImage, padX, y, contentW, imgH, 28);
+    y += imgH + 54;
+  } else {
+    y += 30;
+  }
+
+  const hSize = totalSlides > 1
+    ? (headline.length > 75 ? 58 : headline.length > 48 ? 66 : 74)
+    : (headline.length > 75 ? 48 : 56);
+  ctx.font = `900 ${hSize}px ${FONT}`;
+  ctx.fillStyle = ink;
+  ctx.textBaseline = 'top';
+  const hLines = wrapCanvasText(ctx, headline, contentW).slice(0, totalSlides > 1 ? 5 : 4);
+  for (const l of hLines) {
+    ctx.fillText(l, padX, y);
+    y += Math.round(hSize * 1.13);
+  }
+
+  if (totalSlides === 1 && summary) {
+    y += 28;
+    ctx.font = `500 33px ${FONT}`;
+    ctx.fillStyle = muted;
+    const sLines = wrapCanvasText(ctx, summary, contentW).slice(0, 4);
+    for (const l of sLines) {
+      if (y + 46 > H - 230) break;
+      ctx.fillText(l, padX, y);
+      y += 45;
+    }
+  }
+
+  // Нижний колонтитул
+  const footY = H - 170;
+  ctx.save();
+  ctx.strokeStyle = lineCol;
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.moveTo(padX, footY - 46);
+  ctx.lineTo(W - padX, footY - 46);
+  ctx.stroke();
+
+  if (totalSlides > 1) {
+    ctx.font = `700 26px ${FONT}`;
+    ctx.fillStyle = accentColor;
+    ctx.textBaseline = 'middle';
+    ctx.fillText('Листайте разбор ->', padX, footY, contentW * 0.45);
+    ctx.font = `800 28px ${FONT}`;
+    ctx.fillStyle = ink;
     ctx.textAlign = 'right';
-    ctx.fillText(String(agentPhone).replace(/[—–]/g, '-'), W - padX, contactY, contentW * 0.44);
+    ctx.fillText(cleanText(agentName), W - padX, footY, contentW * 0.52);
+  } else {
+    drawAgentSignature(ctx, padX, footY - 12, contentW, agentName, agentPhone, ink, accentColor);
+    if (cta) {
+      ctx.font = `700 25px ${FONT}`;
+      ctx.fillStyle = accentColor;
+      ctx.textBaseline = 'middle';
+      ctx.fillText(cleanText(cta), padX, footY + 46, contentW);
+    }
+  }
+  ctx.restore();
+}
+
+/* ═══════════════════════════════════════════════════════════════
+   МАКЕТ 2: POSTER (Полноэкранное фото + смелая типографика)
+   ═══════════════════════════════════════════════════════════════ */
+function renderPoster(ctx, data) {
+  const { W, H, accentColor, badge, sourceText, headline, summary, bullets, cta, agentName, agentPhone, bgImage, slideIndex, totalSlides } = data;
+  const padX = 68;
+  const contentW = W - padX * 2;
+
+  ctx.fillStyle = '#090D16';
+  ctx.fillRect(0, 0, W, H);
+
+  if (bgImage) {
+    drawImageCover(ctx, bgImage, 0, 0, W, H, 0);
+    if (slideIndex === 0) {
+      // На обложке верхние 52% фото чистые, затемнение только под текст внизу
+      const topScrim = ctx.createLinearGradient(0, 0, 0, 220);
+      topScrim.addColorStop(0, 'rgba(9, 13, 22, 0.65)');
+      topScrim.addColorStop(1, 'transparent');
+      ctx.fillStyle = topScrim;
+      ctx.fillRect(0, 0, W, 220);
+
+      const bottomScrim = ctx.createLinearGradient(0, H * 0.42, 0, H);
+      bottomScrim.addColorStop(0, 'transparent');
+      bottomScrim.addColorStop(0.35, 'rgba(9, 13, 22, 0.72)');
+      bottomScrim.addColorStop(0.7, 'rgba(9, 13, 22, 0.94)');
+      bottomScrim.addColorStop(1, '#090D16');
+      ctx.fillStyle = bottomScrim;
+      ctx.fillRect(0, H * 0.42, W, H * 0.58);
+    } else {
+      ctx.fillStyle = 'rgba(9, 13, 22, 0.88)';
+      ctx.fillRect(0, 0, W, H);
+    }
+  } else {
+    const grad = ctx.createLinearGradient(0, 0, W, H);
+    grad.addColorStop(0, hexToRgba(accentColor, 0.45));
+    grad.addColorStop(0.5, '#090D16');
+    grad.addColorStop(1, '#030712');
+    ctx.fillStyle = grad;
+    ctx.fillRect(0, 0, W, H);
+  }
+
+  drawProgressBars(ctx, W, padX, slideIndex, totalSlides, '#FFFFFF', 'rgba(255, 255, 255, 0.32)');
+
+  // Верхняя строка: бейдж + источник
+  const topY = totalSlides > 1 ? 104 : 84;
+  ctx.save();
+  const safeBadge = cleanText(badge || 'НОВОСТИ').toUpperCase();
+  ctx.font = `800 25px ${FONT}`;
+  const bw = Math.min(contentW * 0.5, ctx.measureText(safeBadge).width + 44);
+  roundRectPath(ctx, padX, topY, bw, 50, 14);
+  ctx.fillStyle = accentColor;
+  ctx.fill();
+  ctx.fillStyle = '#FFFFFF';
+  ctx.textBaseline = 'middle';
+  ctx.fillText(safeBadge, padX + 22, topY + 25, bw - 44);
+
+  if (sourceText) {
+    ctx.font = `600 24px ${FONT}`;
+    ctx.fillStyle = 'rgba(255, 255, 255, 0.85)';
+    ctx.textAlign = 'right';
+    ctx.fillText(cleanText(sourceText), W - padX, topY + 25, contentW - bw - 20);
   }
   ctx.restore();
 
-  if (showSourceNote) {
+  if (totalSlides > 1 && slideIndex === 1) {
+    let y = 260;
     ctx.save();
-    ctx.font = `500 22px ${font}`;
-    ctx.fillStyle = colors.textMuted;
-    ctx.textAlign = 'center';
-    ctx.fillText(String(showSourceNote).replace(/[—–]/g, '-'), W / 2, contactY + 56, contentW);
+    ctx.font = `700 40px ${FONT}`;
+    ctx.fillStyle = '#FFFFFF';
+    ctx.textBaseline = 'top';
+    for (const l of wrapCanvasText(ctx, summary, contentW).slice(0, 5)) {
+      ctx.fillText(l, padX, y);
+      y += 54;
+    }
+    y += 48;
+    const list = bullets.length > 0 ? bullets : ['Что это значит для покупателей', 'На что обратить внимание'];
+    for (let i = 0; i < list.length; i++) {
+      roundRectPath(ctx, padX, y, 12, 76, 6);
+      ctx.fillStyle = accentColor;
+      ctx.fill();
+      ctx.font = `600 34px ${FONT}`;
+      ctx.fillStyle = 'rgba(255, 255, 255, 0.92)';
+      let by = y + 4;
+      for (const bl of wrapCanvasText(ctx, list[i], contentW - 44).slice(0, 3)) {
+        ctx.fillText(bl, padX + 34, by);
+        by += 44;
+      }
+      y = Math.max(y + 108, by + 36);
+    }
+    ctx.restore();
+    return;
+  }
+
+  if (totalSlides > 1 && slideIndex === 2) {
+    let y = 420;
+    ctx.save();
+    ctx.font = `900 54px ${FONT}`;
+    ctx.fillStyle = '#FFFFFF';
+    ctx.textBaseline = 'top';
+    for (const l of wrapCanvasText(ctx, cta || 'Напишите - разберём вашу ситуацию', contentW).slice(0, 4)) {
+      ctx.fillText(l, padX, y);
+      y += 68;
+    }
+    y += 70;
+    roundRectPath(ctx, padX, y, contentW, 190, 28);
+    ctx.fillStyle = accentColor;
+    ctx.fill();
+    drawAgentSignature(ctx, padX + 40, y + 66, contentW - 80, agentName, agentPhone, '#FFFFFF', '#FFFFFF', 'center');
+    ctx.restore();
+    return;
+  }
+
+  // Слайд 1: текст прижат к нижней части поверх кинематографичного затемнения
+  ctx.save();
+  const hSize = headline.length > 75 ? 54 : headline.length > 48 ? 62 : 70;
+  ctx.font = `900 ${hSize}px ${FONT}`;
+  const hLines = wrapCanvasText(ctx, headline, contentW).slice(0, 5);
+  const sLines = totalSlides === 1 ? wrapCanvasText(ctx, summary, contentW).slice(0, 3) : [];
+
+  const textBlockH = hLines.length * Math.round(hSize * 1.14) + (sLines.length > 0 ? 24 + sLines.length * 44 : 0);
+  let y = H - 230 - textBlockH;
+
+  ctx.fillStyle = '#FFFFFF';
+  ctx.textBaseline = 'top';
+  for (const l of hLines) {
+    ctx.fillText(l, padX, y);
+    y += Math.round(hSize * 1.14);
+  }
+  if (sLines.length > 0) {
+    y += 22;
+    ctx.font = `500 32px ${FONT}`;
+    ctx.fillStyle = 'rgba(255, 255, 255, 0.85)';
+    for (const l of sLines) {
+      ctx.fillText(l, padX, y);
+      y += 44;
+    }
+  }
+  ctx.restore();
+
+  if (totalSlides > 1) {
+    ctx.save();
+    ctx.font = `700 28px ${FONT}`;
+    ctx.fillStyle = accentColor;
+    ctx.fillText('Листайте дальше ->', padX, H - 104);
+    ctx.fillStyle = 'rgba(255, 255, 255, 0.85)';
+    ctx.textAlign = 'right';
+    ctx.fillText(cleanText(agentName), W - padX, H - 104, contentW * 0.5);
+    ctx.restore();
+  } else {
+    drawAgentSignature(ctx, padX, H - 110, contentW, agentName, agentPhone, '#FFFFFF', '#93C5FD');
+  }
+}
+
+/* ═══════════════════════════════════════════════════════════════
+   МАКЕТ 3: POST_CARD (Плавающая карточка поста из медиа/Telegram)
+   ═══════════════════════════════════════════════════════════════ */
+function renderPostCard(ctx, data) {
+  const { W, H, accentColor, badge, sourceText, headline, summary, bullets, cta, agentName, agentPhone, bgImage, slideIndex, totalSlides } = data;
+  const padX = 68;
+  const contentW = W - padX * 2;
+
+  // Чистый мягкий градиентный фон
+  const bg = ctx.createLinearGradient(0, 0, W, H);
+  bg.addColorStop(0, hexToRgba(accentColor, 0.14));
+  bg.addColorStop(0.5, '#EEF2F8');
+  bg.addColorStop(1, '#E2E8F0');
+  ctx.fillStyle = bg;
+  ctx.fillRect(0, 0, W, H);
+
+  drawProgressBars(ctx, W, padX, slideIndex, totalSlides, accentColor, 'rgba(15, 23, 42, 0.14)');
+
+  // Плавающая белая карточка по центру
+  const cardX = 56;
+  const cardW = W - cardX * 2;
+  const cardY = totalSlides > 1 ? 120 : 100;
+  const cardH = H - 360;
+
+  ctx.save();
+  ctx.shadowColor = 'rgba(15, 23, 42, 0.16)';
+  ctx.shadowBlur = 48;
+  ctx.shadowOffsetY = 20;
+  roundRectPath(ctx, cardX, cardY, cardW, cardH, 38);
+  ctx.fillStyle = '#FFFFFF';
+  ctx.fill();
+  ctx.restore();
+
+  // Шапка карточки (аватар-инициал + источник)
+  const innerPad = 48;
+  const ix = cardX + innerPad;
+  const iw = cardW - innerPad * 2;
+  let y = cardY + 46;
+
+  const srcName = cleanText(sourceText || 'Источник').split(' • ')[0];
+  const initial = srcName.slice(0, 1).toUpperCase() || 'Н';
+  ctx.save();
+  ctx.beginPath();
+  ctx.arc(ix + 34, y + 34, 34, 0, Math.PI * 2);
+  ctx.fillStyle = accentColor;
+  ctx.fill();
+  ctx.font = `900 30px ${FONT}`;
+  ctx.fillStyle = '#FFFFFF';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillText(initial, ix + 34, y + 35);
+
+  ctx.textAlign = 'left';
+  ctx.font = `800 30px ${FONT}`;
+  ctx.fillStyle = '#0F172A';
+  ctx.fillText(srcName, ix + 86, y + 20, iw - 100);
+
+  ctx.font = `600 22px ${FONT}`;
+  ctx.fillStyle = '#64748B';
+  ctx.fillText(cleanText(badge || 'НОВОСТЬ'), ix + 86, y + 54, iw - 100);
+  ctx.restore();
+
+  y += 98;
+
+  if (totalSlides > 1 && slideIndex === 1) {
+    ctx.save();
+    ctx.font = `700 36px ${FONT}`;
+    ctx.fillStyle = '#0F172A';
+    ctx.textBaseline = 'top';
+    for (const l of wrapCanvasText(ctx, summary, iw).slice(0, 6)) {
+      ctx.fillText(l, ix, y);
+      y += 48;
+    }
+    y += 44;
+    const list = bullets.length > 0 ? bullets : ['Что это значит для вас', 'На что обратить внимание'];
+    for (let i = 0; i < list.length; i++) {
+      roundRectPath(ctx, ix, y, iw, 118, 22);
+      ctx.fillStyle = '#F8FAFC';
+      ctx.fill();
+      ctx.font = `800 28px ${FONT}`;
+      ctx.fillStyle = accentColor;
+      ctx.fillText(`0${i + 1}`, ix + 24, y + 40);
+      ctx.font = `600 29px ${FONT}`;
+      ctx.fillStyle = '#1E293B';
+      let by = y + 26;
+      for (const bl of wrapCanvasText(ctx, list[i], iw - 96).slice(0, 2)) {
+        ctx.fillText(bl, ix + 82, by);
+        by += 38;
+      }
+      y += 138;
+    }
+    ctx.restore();
+  } else if (totalSlides > 1 && slideIndex === 2) {
+    ctx.save();
+    ctx.font = `900 48px ${FONT}`;
+    ctx.fillStyle = '#0F172A';
+    ctx.textBaseline = 'top';
+    for (const l of wrapCanvasText(ctx, cta || 'Напишите в ЛС - разберём вашу задачу', iw).slice(0, 4)) {
+      ctx.fillText(l, ix, y);
+      y += 62;
+    }
+    y += 64;
+    roundRectPath(ctx, ix, y, iw, 240, 28);
+    ctx.fillStyle = hexToRgba(accentColor, 0.08);
+    ctx.fill();
+    drawAgentSignature(ctx, ix + 24, y + 84, iw - 48, agentName, agentPhone, '#0F172A', accentColor, 'center');
+    ctx.restore();
+  } else {
+    if (bgImage) {
+      const imgH = totalSlides > 1 ? 660 : 520;
+      drawImageCover(ctx, bgImage, ix, y, iw, imgH, 24);
+      y += imgH + 40;
+    }
+    const hSize = headline.length > 75 ? 44 : 52;
+    ctx.save();
+    ctx.font = `900 ${hSize}px ${FONT}`;
+    ctx.fillStyle = '#0F172A';
+    ctx.textBaseline = 'top';
+    for (const l of wrapCanvasText(ctx, headline, iw).slice(0, 5)) {
+      if (y + hSize > cardY + cardH - 120) break;
+      ctx.fillText(l, ix, y);
+      y += Math.round(hSize * 1.15);
+    }
+    if (totalSlides === 1 && summary) {
+      y += 20;
+      ctx.font = `500 30px ${FONT}`;
+      ctx.fillStyle = '#475569';
+      for (const l of wrapCanvasText(ctx, summary, iw).slice(0, 4)) {
+        if (y + 42 > cardY + cardH - 40) break;
+        ctx.fillText(l, ix, y);
+        y += 42;
+      }
+    }
+    ctx.restore();
+  }
+
+  // Под карточкой — подпись риелтора
+  const footY = H - 150;
+  drawAgentSignature(ctx, padX, footY, contentW, agentName, agentPhone, '#0F172A', accentColor);
+  if (totalSlides > 1 && slideIndex < 2) {
+    ctx.save();
+    ctx.font = `700 25px ${FONT}`;
+    ctx.fillStyle = accentColor;
+    ctx.fillText('Листайте карусель ->', padX, footY + 54);
+    ctx.restore();
+  } else if (cta) {
+    ctx.save();
+    ctx.font = `700 25px ${FONT}`;
+    ctx.fillStyle = '#475569';
+    ctx.fillText(cleanText(cta), padX, footY + 54, contentW);
     ctx.restore();
   }
 }
 
+/* ═══════════════════════════════════════════════════════════════
+   МАКЕТ 4: MEME_POSTER (Контрастный постер для мемов и фактов)
+   ═══════════════════════════════════════════════════════════════ */
+function renderMemePoster(ctx, data) {
+  const { W, H, badge, sourceText, headline, summary, bullets, cta, agentName, agentPhone, bgImage, slideIndex, totalSlides } = data;
+  const padX = 64;
+  const contentW = W - padX * 2;
+  const yellow = '#FACC15';
+  const dark = '#111113';
+
+  ctx.fillStyle = dark;
+  ctx.fillRect(0, 0, W, H);
+
+  drawProgressBars(ctx, W, padX, slideIndex, totalSlides, yellow, 'rgba(255, 255, 255, 0.25)');
+
+  // Верхний яркий стикер
+  const topY = totalSlides > 1 ? 96 : 76;
+  ctx.save();
+  const safeBadge = cleanText(badge || 'МЕМ ДНЯ').toUpperCase();
+  ctx.font = `900 28px ${FONT}`;
+  const bw = Math.min(contentW * 0.6, ctx.measureText(safeBadge).width + 48);
+  roundRectPath(ctx, padX, topY, bw, 56, 16);
+  ctx.fillStyle = yellow;
+  ctx.fill();
+  ctx.fillStyle = dark;
+  ctx.textBaseline = 'middle';
+  ctx.fillText(safeBadge, padX + 24, topY + 29, bw - 48);
+
+  if (sourceText) {
+    ctx.font = `600 23px ${FONT}`;
+    ctx.fillStyle = 'rgba(255, 255, 255, 0.65)';
+    ctx.textAlign = 'right';
+    ctx.fillText(cleanText(sourceText), W - padX, topY + 29, contentW - bw - 20);
+  }
+  ctx.restore();
+
+  if (totalSlides > 1 && slideIndex === 1) {
+    let y = 240;
+    ctx.save();
+    ctx.font = `800 42px ${FONT}`;
+    ctx.fillStyle = yellow;
+    ctx.textBaseline = 'top';
+    for (const l of wrapCanvasText(ctx, summary, contentW).slice(0, 5)) {
+      ctx.fillText(l, padX, y);
+      y += 56;
+    }
+    y += 48;
+    const list = bullets.length > 0 ? bullets : ['Жиза для каждого, кто искал жильё', 'С риелтором спокойнее'];
+    for (const item of list) {
+      roundRectPath(ctx, padX, y, contentW, 124, 24);
+      ctx.fillStyle = '#1E1E22';
+      ctx.fill();
+      ctx.font = `700 32px ${FONT}`;
+      ctx.fillStyle = '#FFFFFF';
+      let by = y + 32;
+      for (const bl of wrapCanvasText(ctx, item, contentW - 64).slice(0, 2)) {
+        ctx.fillText(bl, padX + 32, by);
+        by += 42;
+      }
+      y += 146;
+    }
+    ctx.restore();
+  } else if (totalSlides > 1 && slideIndex === 2) {
+    let y = 420;
+    ctx.save();
+    ctx.font = `900 54px ${FONT}`;
+    ctx.fillStyle = '#FFFFFF';
+    ctx.textBaseline = 'top';
+    for (const l of wrapCanvasText(ctx, cta || 'Сохраняй и отправляй тому, кто ищет квартиру', contentW).slice(0, 4)) {
+      ctx.fillText(l, padX, y);
+      y += 68;
+    }
+    y += 72;
+    roundRectPath(ctx, padX, y, contentW, 200, 28);
+    ctx.fillStyle = yellow;
+    ctx.fill();
+    drawAgentSignature(ctx, padX + 32, y + 70, contentW - 64, agentName, agentPhone, dark, dark, 'center');
+    ctx.restore();
+  } else {
+    let y = topY + 96;
+    const hSize = headline.length > 75 ? 50 : 58;
+    ctx.save();
+    ctx.font = `900 ${hSize}px ${FONT}`;
+    ctx.fillStyle = '#FFFFFF';
+    ctx.textBaseline = 'top';
+    for (const l of wrapCanvasText(ctx, headline, contentW).slice(0, 4)) {
+      ctx.fillText(l, padX, y);
+      y += Math.round(hSize * 1.15);
+    }
+    ctx.restore();
+
+    y += 34;
+    if (bgImage) {
+      const imgH = Math.min(760, H - 280 - y);
+      if (imgH > 220) {
+        drawImageCover(ctx, bgImage, padX, y, contentW, imgH, 26);
+        y += imgH + 34;
+      }
+    } else if (summary) {
+      ctx.save();
+      ctx.font = `600 36px ${FONT}`;
+      ctx.fillStyle = yellow;
+      ctx.textBaseline = 'top';
+      for (const l of wrapCanvasText(ctx, summary, contentW).slice(0, 5)) {
+        ctx.fillText(l, padX, y);
+        y += 48;
+      }
+      ctx.restore();
+    }
+  }
+
+  drawAgentSignature(ctx, padX, H - 120, contentW, agentName, agentPhone, '#FFFFFF', yellow);
+}
+
+/* ═══════════════════════════════════════════════════════════════
+   ТОЧКА ВХОДА
+   ═══════════════════════════════════════════════════════════════ */
 export function renderNewsStory(canvas, options = {}) {
   if (!canvas) return;
   const ctx = canvas.getContext('2d');
   if (!ctx) return;
 
   const {
-    theme = 'dark',
+    theme = 'editorial',
     accentColor = '#0052FF',
     badge = 'НОВОСТИ РЫНКА',
     sourceText = 'Недвижимость',
@@ -279,377 +835,32 @@ export function renderNewsStory(canvas, options = {}) {
     totalSlides = 1,
   } = options;
 
-  const W = STORY_WIDTH;
-  const H = STORY_HEIGHT;
-  canvas.width = W;
-  canvas.height = H;
+  canvas.width = STORY_WIDTH;
+  canvas.height = STORY_HEIGHT;
 
-  const font = "'Medeo Sans', 'Inter', system-ui, sans-serif";
-  const padX = 72;
-  const contentW = W - padX * 2;
-  const colors = getThemeColors(theme, accentColor);
   const cleanBullets = Array.isArray(bullets)
-    ? bullets.map(b => String(b || '').replace(/[—–]/g, '-').trim()).filter(Boolean).slice(0, 3)
+    ? bullets.map(b => cleanText(b)).filter(Boolean).slice(0, 3)
     : [];
 
-  drawBaseBackground(ctx, W, H, colors, accentColor);
-
-  // ─── СЛАЙД 2 КАРУСЕЛИ: Суть и разбор тезисов ───
-  if (totalSlides > 1 && slideIndex === 1) {
-    if (bgImage) {
-      drawCoverImage(ctx, bgImage, 0, 0, W, H);
-      ctx.fillStyle = colors.isLight ? 'rgba(248, 250, 252, 0.9)' : 'rgba(8, 12, 24, 0.86)';
-      ctx.fillRect(0, 0, W, H);
-    }
-
-    drawSlideProgress(ctx, W, padX, slideIndex, totalSlides, colors);
-    let cursorY = drawBadgeAndSource(ctx, W, padX, 112, 'РАЗБОР НОВОСТИ', sourceText, colors, font, false);
-    cursorY += 46;
-
-    // Суть новости
-    ctx.font = `700 42px ${font}`;
-    const summaryLines = wrapCanvasText(ctx, summary, contentW).slice(0, 5);
-    ctx.save();
-    ctx.fillStyle = colors.textPrimary;
-    ctx.textBaseline = 'top';
-    for (const line of summaryLines) {
-      ctx.fillText(line, padX, cursorY);
-      cursorY += 54;
-    }
-    ctx.restore();
-
-    cursorY += 40;
-
-    // Нумерованные карточки тезисов
-    const listBullets = cleanBullets.length > 0
-      ? cleanBullets
-      : ['Ключевые выводы для покупателей и продавцов', 'На что обратить внимание перед сделкой'];
-
-    for (let i = 0; i < listBullets.length; i++) {
-      ctx.font = `600 32px ${font}`;
-      const bLines = wrapCanvasText(ctx, listBullets[i], contentW - 140).slice(0, 3);
-      const boxH = Math.max(120, bLines.length * 44 + 56);
-
-      ctx.save();
-      safeRoundRect(ctx, padX, cursorY, contentW, boxH, 28);
-      ctx.fillStyle = colors.cardBg;
-      ctx.fill();
-      ctx.lineWidth = 2;
-      ctx.strokeStyle = colors.cardBorder;
-      ctx.stroke();
-
-      // Номер тезиса
-      safeRoundRect(ctx, padX + 26, cursorY + 28, 64, 64, 18);
-      ctx.fillStyle = colors.pillBg;
-      ctx.fill();
-      ctx.font = `800 28px ${font}`;
-      ctx.fillStyle = colors.pillText;
-      ctx.textAlign = 'center';
-      ctx.textBaseline = 'middle';
-      ctx.fillText(`0${i + 1}`, padX + 58, cursorY + 60);
-
-      // Текст тезиса
-      ctx.textAlign = 'left';
-      ctx.textBaseline = 'top';
-      ctx.font = `600 32px ${font}`;
-      ctx.fillStyle = colors.textPrimary;
-      let ty = cursorY + 34;
-      for (const bl of bLines) {
-        ctx.fillText(bl, padX + 114, ty);
-        ty += 44;
-      }
-      ctx.restore();
-
-      cursorY += boxH + 24;
-    }
-
-    // Подсказка листания
-    ctx.save();
-    ctx.font = `700 28px ${font}`;
-    ctx.fillStyle = colors.textMuted;
-    ctx.textAlign = 'center';
-    ctx.fillText('Вывод и контакты на следующем слайде ->', W / 2, H - 140);
-    ctx.restore();
-    return;
-  }
-
-  // ─── СЛАЙД 3 КАРУСЕЛИ: Вывод, CTA и Контакты ───
-  if (totalSlides > 1 && slideIndex === 2) {
-    if (bgImage) {
-      drawCoverImage(ctx, bgImage, 0, 0, W, H);
-      ctx.fillStyle = colors.isLight ? 'rgba(248, 250, 252, 0.92)' : 'rgba(8, 12, 24, 0.88)';
-      ctx.fillRect(0, 0, W, H);
-    }
-
-    drawSlideProgress(ctx, W, padX, slideIndex, totalSlides, colors);
-    let cursorY = drawBadgeAndSource(ctx, W, padX, 112, 'КОММЕНТАРИЙ ЭКСПЕРТА', sourceText, colors, font, false);
-    cursorY += 70;
-
-    // Короткое напоминание заголовка
-    ctx.font = `800 44px ${font}`;
-    const hLines = wrapCanvasText(ctx, headline, contentW).slice(0, 3);
-    ctx.save();
-    ctx.fillStyle = colors.textPrimary;
-    ctx.textBaseline = 'top';
-    for (const line of hLines) {
-      ctx.fillText(line, padX, cursorY);
-      cursorY += 56;
-    }
-    ctx.restore();
-
-    cursorY += 48;
-
-    // Карточка визитки риелтора
-    const cardH = 420;
-    ctx.save();
-    safeRoundRect(ctx, padX, cursorY, contentW, cardH, 36);
-    ctx.fillStyle = colors.cardBg;
-    ctx.fill();
-    ctx.lineWidth = 2;
-    ctx.strokeStyle = colors.cardBorder;
-    ctx.stroke();
-
-    ctx.font = `600 32px ${font}`;
-    ctx.fillStyle = colors.textSecondary;
-    ctx.textBaseline = 'top';
-    const ctaLines = wrapCanvasText(ctx, cta || 'Напишите в ЛС - подберём лучшее решение под вашу задачу', contentW - 88).slice(0, 3);
-    let cy = cursorY + 56;
-    for (const line of ctaLines) {
-      ctx.fillText(line, padX + 44, cy);
-      cy += 44;
-    }
-
-    ctx.font = `800 44px ${font}`;
-    ctx.fillStyle = colors.textPrimary;
-    ctx.fillText(String(agentName || 'Ваш риелтор').replace(/[—–]/g, '-'), padX + 44, cursorY + 236, contentW - 88);
-
-    if (agentPhone) {
-      ctx.font = `800 46px ${font}`;
-      ctx.fillStyle = colors.phoneColor;
-      ctx.fillText(String(agentPhone).replace(/[—–]/g, '-'), padX + 44, cursorY + 306, contentW - 88);
-    }
-    ctx.restore();
-
-    drawFooterContacts(
-      ctx,
-      W,
-      padX,
-      H - 250,
-      cta,
-      agentName,
-      agentPhone,
-      colors,
-      font,
-      sourceText ? `Первоисточник: ${sourceText}` : ''
-    );
-    return;
-  }
-
-  // ─── СЛАЙД 1 (Обложка карусели ИЛИ одиночная сторис) ───
-  if (bgImage) {
-    // Editorial-макет с чётким фото первоисточника сверху
-    const photoH = totalSlides > 1 ? 1020 : 780;
-    drawHeroPhotoBlock(ctx, W, photoH, bgImage, colors);
-
-    // Заливаем нижнюю часть цветом solidFade для чистого бесшовного перехода
-    ctx.fillStyle = colors.solidFade;
-    ctx.fillRect(0, photoH, W, H - photoH);
-
-    drawSlideProgress(ctx, W, padX, slideIndex, totalSlides, colors);
-
-    const badgeY = photoH - 96;
-    drawBadgeAndSource(ctx, W, padX, badgeY, badge, sourceText, colors, font, true);
-
-    let cursorY = photoH + 22;
-
-    if (totalSlides > 1) {
-      // Обложка карусели: крупный заголовок + приглашение листать
-      const headlineSize = headline.length > 75 ? 58 : headline.length > 48 ? 66 : 74;
-      ctx.font = `900 ${headlineSize}px ${font}`;
-      const headlineLines = wrapCanvasText(ctx, headline, contentW).slice(0, 5);
-      const lineH = Math.round(headlineSize * 1.15);
-
-      ctx.save();
-      ctx.fillStyle = colors.textPrimary;
-      ctx.textBaseline = 'top';
-      for (const line of headlineLines) {
-        ctx.fillText(line, padX, cursorY);
-        cursorY += lineH;
-      }
-      ctx.restore();
-
-      drawFooterContacts(
-        ctx,
-        W,
-        padX,
-        H - 250,
-        'Листайте карусель - разбор внутри ->',
-        agentName,
-        agentPhone,
-        colors,
-        font
-      );
-      return;
-    }
-
-    // Одиночный слайд с фото сверху: заголовок + карточка сути + футер
-    const headlineSize = headline.length > 75 ? 50 : headline.length > 50 ? 56 : 62;
-    ctx.font = `900 ${headlineSize}px ${font}`;
-    const headlineLines = wrapCanvasText(ctx, headline, contentW).slice(0, 4);
-    const headlineLineH = Math.round(headlineSize * 1.16);
-
-    ctx.save();
-    ctx.fillStyle = colors.textPrimary;
-    ctx.textBaseline = 'top';
-    for (const line of headlineLines) {
-      ctx.fillText(line, padX, cursorY);
-      cursorY += headlineLineH;
-    }
-    ctx.restore();
-
-    cursorY += 26;
-
-    // Суть + до 2 буллитов
-    ctx.font = `500 32px ${font}`;
-    const summaryLines = wrapCanvasText(ctx, summary, contentW - 76).slice(0, 4);
-    const shortBullets = cleanBullets.slice(0, 2);
-    ctx.font = `600 28px ${font}`;
-    const wrappedBullets = shortBullets.map(b => wrapCanvasText(ctx, b, contentW - 116).slice(0, 2));
-    const bulletsH = wrappedBullets.reduce((acc, lines) => acc + lines.length * 38 + 16, 0);
-    const cardH = Math.min(H - 280 - cursorY, 32 * 2 + summaryLines.length * 44 + (shortBullets.length > 0 ? 22 + bulletsH : 0));
-
-    if (cardH > 120) {
-      ctx.save();
-      safeRoundRect(ctx, padX, cursorY, contentW, cardH, 30);
-      ctx.fillStyle = colors.cardBg;
-      ctx.fill();
-      ctx.lineWidth = 2;
-      ctx.strokeStyle = colors.cardBorder;
-      ctx.stroke();
-
-      safeRoundRect(ctx, padX, cursorY + 24, 9, cardH - 48, 4);
-      ctx.fillStyle = colors.pillBg;
-      ctx.fill();
-      ctx.restore();
-
-      let innerY = cursorY + 32;
-      ctx.save();
-      ctx.font = `500 32px ${font}`;
-      ctx.fillStyle = colors.textSecondary;
-      ctx.textBaseline = 'top';
-      for (const line of summaryLines) {
-        if (innerY + 44 > cursorY + cardH - 16) break;
-        ctx.fillText(line, padX + 42, innerY);
-        innerY += 44;
-      }
-
-      if (wrappedBullets.length > 0 && innerY + 50 < cursorY + cardH) {
-        innerY += 16;
-        ctx.font = `600 28px ${font}`;
-        for (const bLines of wrappedBullets) {
-          if (innerY + 38 > cursorY + cardH - 12) break;
-          ctx.beginPath();
-          ctx.arc(padX + 52, innerY + 16, 6, 0, Math.PI * 2);
-          ctx.fillStyle = colors.pillBg;
-          ctx.fill();
-          ctx.fillStyle = colors.textPrimary;
-          for (const bl of bLines) {
-            if (innerY + 38 > cursorY + cardH - 12) break;
-            ctx.fillText(bl, padX + 74, innerY);
-            innerY += 38;
-          }
-          innerY += 12;
-        }
-      }
-      ctx.restore();
-    }
-
-    drawFooterContacts(ctx, W, padX, H - 250, cta, agentName, agentPhone, colors, font);
-    return;
-  }
-
-  // ─── Макет без фото (типографика + карточка) ───
-  drawSlideProgress(ctx, W, padX, slideIndex, totalSlides, colors);
-  let cursorY = drawBadgeAndSource(ctx, W, padX, 130, badge, sourceText, colors, font, false);
-  cursorY += 56;
-
-  const headlineSize = headline.length > 75 ? 58 : headline.length > 50 ? 66 : 74;
-  ctx.font = `900 ${headlineSize}px ${font}`;
-  const headlineLines = wrapCanvasText(ctx, headline, contentW).slice(0, 5);
-  const headlineLineH = Math.round(headlineSize * 1.16);
-
-  ctx.save();
-  ctx.fillStyle = colors.textPrimary;
-  ctx.textBaseline = 'top';
-  for (const line of headlineLines) {
-    ctx.fillText(line, padX, cursorY);
-    cursorY += headlineLineH;
-  }
-  ctx.restore();
-
-  cursorY += 42;
-
-  ctx.font = `500 36px ${font}`;
-  const summaryLines = wrapCanvasText(ctx, summary, contentW - 88).slice(0, 5);
-  ctx.font = `600 31px ${font}`;
-  const wrappedBullets = cleanBullets.map(b => wrapCanvasText(ctx, b, contentW - 132).slice(0, 2));
-  const bulletsHeight = wrappedBullets.reduce((acc, lines) => acc + lines.length * 42 + 22, 0);
-
-  const cardPaddingY = 42;
-  const cardInnerH = summaryLines.length * 50 + (cleanBullets.length > 0 ? 34 + bulletsHeight : 0);
-  const cardH = Math.max(180, cardPaddingY * 2 + cardInnerH);
-
-  ctx.save();
-  safeRoundRect(ctx, padX, cursorY, contentW, cardH, 34);
-  ctx.fillStyle = colors.cardBg;
-  ctx.fill();
-  ctx.lineWidth = 2;
-  ctx.strokeStyle = colors.cardBorder;
-  ctx.stroke();
-
-  safeRoundRect(ctx, padX, cursorY + 28, 10, cardH - 56, 5);
-  ctx.fillStyle = colors.pillBg;
-  ctx.fill();
-  ctx.restore();
-
-  let innerY = cursorY + cardPaddingY;
-  ctx.save();
-  ctx.font = `500 36px ${font}`;
-  ctx.fillStyle = colors.textSecondary;
-  ctx.textBaseline = 'top';
-  for (const line of summaryLines) {
-    ctx.fillText(line, padX + 48, innerY);
-    innerY += 50;
-  }
-
-  if (wrappedBullets.length > 0) {
-    innerY += 26;
-    ctx.font = `600 31px ${font}`;
-    for (const bLines of wrappedBullets) {
-      ctx.beginPath();
-      ctx.arc(padX + 58, innerY + 18, 7, 0, Math.PI * 2);
-      ctx.fillStyle = colors.pillBg;
-      ctx.fill();
-
-      ctx.fillStyle = colors.textPrimary;
-      for (const bl of bLines) {
-        ctx.fillText(bl, padX + 84, innerY);
-        innerY += 42;
-      }
-      innerY += 18;
-    }
-  }
-  ctx.restore();
-
-  drawFooterContacts(
-    ctx,
-    W,
-    padX,
-    H - 270,
-    totalSlides > 1 ? 'Листайте карусель - разбор внутри ->' : cta,
+  const data = {
+    W: STORY_WIDTH,
+    H: STORY_HEIGHT,
+    accentColor,
+    badge,
+    sourceText,
+    headline,
+    summary,
+    bullets: cleanBullets,
+    cta,
     agentName,
     agentPhone,
-    colors,
-    font
-  );
+    bgImage,
+    slideIndex,
+    totalSlides,
+  };
+
+  if (theme === 'poster') return renderPoster(ctx, data);
+  if (theme === 'post_card') return renderPostCard(ctx, data);
+  if (theme === 'meme_poster' || theme === 'meme') return renderMemePoster(ctx, data);
+  return renderEditorial(ctx, data);
 }
