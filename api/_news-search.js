@@ -324,15 +324,119 @@ function classifyPostCategory(text = '', defaultCategory = 'official') {
 }
 
 /**
- * Извлекает имя Telegram-канала, если пользователь ввёл @channel или t.me/channel.
+ * Извлекает имя Telegram-канала, если пользователь ввёл @channel или t.me/channel (без ID поста).
  */
 export function extractTelegramChannelFromQuery(query = '') {
   const q = String(query || '').trim();
   const atMatch = q.match(/^@([a-zA-Z0-9_]{4,32})$/);
   if (atMatch) return atMatch[1];
-  const urlMatch = q.match(/(?:https?:\/\/)?(?:t\.me|telegram\.me)\/(?:s\/)?([a-zA-Z0-9_]{4,32})/i);
+  const urlMatch = q.match(/^(?:https?:\/\/)?(?:t\.me|telegram\.me)\/(?:s\/)?([a-zA-Z0-9_]{4,32})\/?$/i);
   if (urlMatch) return urlMatch[1];
   return '';
+}
+
+/**
+ * Разбирает прямую ссылку на первоисточник (Telegram-пост, X/FxTwitter, YouTube oEmbed)
+ * по подходам research-sources (rsrc).
+ */
+export async function fetchDirectUrlItem(rawUrl = '') {
+  const url = String(rawUrl || '').trim();
+  if (!/^https?:\/\//i.test(url)) return null;
+
+  // 1. Telegram post: https://t.me/<channel>/<postId>
+  const tgPostMatch = url.match(/(?:t\.me|telegram\.me)\/(?:s\/)?([a-zA-Z0-9_]{4,32})\/(\d+)/i);
+  if (tgPostMatch) {
+    const [, channel, postId] = tgPostMatch;
+    try {
+      const res = await fetch(`https://t.me/s/${channel}/${postId}`, {
+        headers: {
+          'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36',
+          'Accept-Language': 'ru-RU,ru;q=0.9',
+        },
+        signal: AbortSignal.timeout(5500),
+      });
+      if (!res.ok) return null;
+      const html = await res.text();
+      const parsed = parseTelegramChannelHtml(html, channel, 20);
+      const exact = parsed.find(p => p.url.endsWith(`/${postId}`)) || parsed[0];
+      return exact || null;
+    } catch {
+      return null;
+    }
+  }
+
+  // 2. X / Twitter status via FxTwitter public JSON API
+  const xMatch = url.match(/(?:x\.com|twitter\.com)\/([a-zA-Z0-9_]+)\/status\/(\d+)/i);
+  if (xMatch) {
+    const [, user, statusId] = xMatch;
+    try {
+      const res = await fetch(`https://api.fxtwitter.com/${user}/status/${statusId}`, {
+        headers: { 'User-Agent': 'RealtorMatchNewsBot/1.0' },
+        signal: AbortSignal.timeout(5500),
+      });
+      if (!res.ok) return null;
+      const data = await res.json();
+      const tweet = data?.tweet;
+      if (!tweet?.text) return null;
+      const cleanText = normalizeDashes(String(tweet.text).replace(/\s+/g, ' ').trim());
+      const title = cleanText.length > 95 ? `${cleanText.slice(0, 92).trim()}...` : cleanText;
+      const summary = cleanText.length > 260 ? `${cleanText.slice(0, 257).trim()}...` : cleanText;
+      const source = tweet.author?.name ? `${tweet.author.name} (X)` : `@${user} (X)`;
+      const imageUrl = tweet.media?.photos?.[0]?.url || tweet.media?.videos?.[0]?.thumbnail_url || '';
+      const category = classifyPostCategory(cleanText, 'official');
+      const publishedAt = tweet.created_timestamp
+        ? new Date(tweet.created_timestamp * 1000).toISOString()
+        : new Date().toISOString();
+      const postUrl = tweet.url || `https://x.com/${user}/status/${statusId}`;
+      return {
+        id: `x_${statusId}`,
+        title,
+        summary,
+        category,
+        source,
+        publishedAt,
+        url: postUrl,
+        imageUrl,
+        storyPreset: buildStoryPreset({ title, summary, category, source }),
+      };
+    } catch {
+      return null;
+    }
+  }
+
+  // 3. YouTube video via public oEmbed
+  const ytMatch = url.match(/(?:youtube\.com\/watch\?v=|youtu\.be\/|youtube\.com\/shorts\/)([a-zA-Z0-9_-]{6,})/i);
+  if (ytMatch) {
+    try {
+      const oembedUrl = `https://www.youtube.com/oembed?url=${encodeURIComponent(url)}&format=json`;
+      const res = await fetch(oembedUrl, {
+        headers: { 'User-Agent': 'RealtorMatchNewsBot/1.0' },
+        signal: AbortSignal.timeout(5500),
+      });
+      if (!res.ok) return null;
+      const data = await res.json();
+      if (!data?.title) return null;
+      const title = normalizeDashes(String(data.title).trim());
+      const source = data.author_name ? `${data.author_name} (YouTube)` : 'YouTube';
+      const summary = `Видео на канале ${data.author_name || 'YouTube'}: ${title}`;
+      const category = classifyPostCategory(title, 'trends');
+      return {
+        id: `yt_${ytMatch[1]}`,
+        title,
+        summary,
+        category,
+        source,
+        publishedAt: new Date().toISOString(),
+        url,
+        imageUrl: data.thumbnail_url || '',
+        storyPreset: buildStoryPreset({ title, summary, category, source }),
+      };
+    } catch {
+      return null;
+    }
+  }
+
+  return null;
 }
 
 /**
@@ -475,11 +579,14 @@ async function fetchTelegramChannels(query = '', category = 'all', limit = 12) {
 
 async function fetchRssItems(query, category, limit = 8) {
   const urls = [];
-  if (!query && (category === 'all' || category === 'official' || category === 'trends')) {
+  if (!query && (category === 'all' || category === 'official' || category === 'trends' || category === 'facts')) {
     urls.push('https://realty.ria.ru/export/rss2/index.xml');
     urls.push('https://rssexport.rbc.ru/rbcnews/news/30/full.rss');
+    urls.push('https://vc.ru/rss/all');
   }
   urls.push(buildGoogleNewsRssUrl(query, category));
+
+  const realtyRe = /(недвижим|ипотек|жиль|квартир|новостройк|застройщ|аренд|ключев.*ставк|риелтор|дом\.рф|цб|жкх|ремонт)/i;
 
   const settled = await Promise.allSettled(
     urls.map(async (url) => {
@@ -498,6 +605,15 @@ async function fetchRssItems(query, category, limit = 8) {
       }
       if (url.includes('rbc.ru')) {
         return parsed.map(item => ({ ...item, source: 'РБК' }));
+      }
+      if (url.includes('vc.ru')) {
+        return parsed
+          .filter(item => realtyRe.test(`${item.title} ${item.summary}`))
+          .map(item => ({
+            ...item,
+            source: 'VC.ru',
+            category: classifyPostCategory(`${item.title} ${item.summary}`, category === 'all' ? 'trends' : category),
+          }));
       }
       return parsed;
     })
@@ -603,13 +719,24 @@ export async function searchRealEstateNews({
   const safeLimit = Math.min(20, Math.max(3, Number(limit) || 12));
   const cleanQuery = normalizeDashes(String(query || '').trim());
 
+  // 1. Если передана прямая ссылка на пост/видео (t.me/.../123, x.com/.../status/..., youtu.be/...)
+  if (/^https?:\/\//i.test(cleanQuery) && !extractTelegramChannelFromQuery(cleanQuery)) {
+    const directItem = await fetchDirectUrlItem(cleanQuery);
+    return {
+      items: directItem ? [directItem] : [],
+      sourceMode: directItem ? 'direct' : 'empty',
+      category: safeCategory,
+      query: cleanQuery,
+    };
+  }
+
   let tgItems = [];
   let rssItems = [];
   let aiItems = [];
 
   const directChannel = extractTelegramChannelFromQuery(cleanQuery);
 
-  // Параллельно опрашиваем публичные Telegram-каналы и живые RSS-ленты с фото
+  // 2. Параллельно опрашиваем публичные Telegram-каналы и живые RSS-ленты с фото
   const [tgRes, rssRes] = await Promise.allSettled([
     fetchTelegramChannels(cleanQuery, safeCategory, safeLimit),
     directChannel || safeCategory === 'memes'
@@ -626,15 +753,8 @@ export async function searchRealEstateNews({
 
   const liveCount = tgItems.length + rssItems.length;
 
-  // Если живые первоисточники дали достаточно материалов - не разбавляем без нужды,
-  // а для мемов или при нехватке результатов подключаем AI
-  const needAiCount = directChannel
-    ? 0
-    : safeCategory === 'memes' && tgItems.length < 4
-      ? Math.min(4, safeLimit - tgItems.length)
-      : liveCount < 4
-        ? Math.min(4, safeLimit - liveCount)
-        : 0;
+  // 3. Честная выдача: AI-подборка подключается только если живые первоисточники ничего не вернули
+  const needAiCount = directChannel || liveCount > 0 ? 0 : Math.min(4, safeLimit);
 
   if (needAiCount > 0 && aiGenerateFn) {
     aiItems = await generateAiNewsItems({

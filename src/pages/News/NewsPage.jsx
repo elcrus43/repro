@@ -157,6 +157,8 @@ const CATEGORY_META = {
 };
 
 const SOURCE_MODE_LABELS = {
+  direct: 'Прямой первоисточник по ссылке',
+  empty: 'Первоисточник не найден',
   'tg+rss+ai': 'Telegram + СМИ + AI',
   'tg+rss': 'Telegram-каналы + СМИ (первоисточники)',
   'tg+ai': 'Telegram-каналы + AI',
@@ -376,7 +378,7 @@ export default function NewsPage() {
           <input
             type="search"
             className="form-input"
-            placeholder="Поиск по темам, ипотеке или @канал (например @domclick)..."
+            placeholder="Поиск по темам, @канал или ссылка (t.me/..., x.com/..., youtu.be/...)"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             style={{ paddingLeft: 40, width: '100%' }}

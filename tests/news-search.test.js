@@ -3,6 +3,7 @@ import {
   parseRssXml,
   parseTelegramChannelHtml,
   extractTelegramChannelFromQuery,
+  fetchDirectUrlItem,
   normalizeDashes,
   buildStoryPreset,
   searchRealEstateNews,
@@ -138,5 +139,44 @@ describe('api/_news-search', () => {
     expect(items[0].url).toBe('https://t.me/domclick/9769');
     expect(items[0].imageUrl).toBe('https://cdn4.telesco.pe/file/photo.jpg');
     expect(items[0].title).not.toContain('—');
+  });
+
+  it('fetches direct X/Twitter post via FxTwitter API', async () => {
+    globalThis.fetch = vi.fn().mockResolvedValue({
+      ok: true,
+      json: async () => ({
+        tweet: {
+          text: 'Ипотека в 2026 году — новые тренды рынка',
+          url: 'https://x.com/realtor/status/12345',
+          created_timestamp: 1764144000,
+          author: { name: 'Realtor Pro' },
+          media: { photos: [{ url: 'https://pbs.twimg.com/media/test.jpg' }] },
+        },
+      }),
+    });
+
+    const item = await fetchDirectUrlItem('https://x.com/realtor/status/12345');
+    expect(item).not.toBeNull();
+    expect(item.title).toBe('Ипотека в 2026 году - новые тренды рынка');
+    expect(item.source).toBe('Realtor Pro (X)');
+    expect(item.imageUrl).toBe('https://pbs.twimg.com/media/test.jpg');
+    expect(item.url).toBe('https://x.com/realtor/status/12345');
+  });
+
+  it('fetches direct YouTube video via oEmbed', async () => {
+    globalThis.fetch = vi.fn().mockResolvedValue({
+      ok: true,
+      json: async () => ({
+        title: 'Обзор новостроек — стоит ли брать сейчас',
+        author_name: 'Канал про жильё',
+        thumbnail_url: 'https://i.ytimg.com/vi/abc12345/hqdefault.jpg',
+      }),
+    });
+
+    const item = await fetchDirectUrlItem('https://youtu.be/abc12345');
+    expect(item).not.toBeNull();
+    expect(item.title).toBe('Обзор новостроек - стоит ли брать сейчас');
+    expect(item.source).toBe('Канал про жильё (YouTube)');
+    expect(item.imageUrl).toBe('https://i.ytimg.com/vi/abc12345/hqdefault.jpg');
   });
 });
