@@ -10,6 +10,9 @@ import {
   Check,
   Palette,
   Loader2,
+  Layers,
+  ChevronLeft,
+  ChevronRight,
 } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
 import { useToastContext } from '../../components/Toast';
@@ -26,6 +29,27 @@ import {
   STORY_ACCENT_COLORS,
 } from './newsStoryRenderer';
 
+const SLIDE_LABELS = ['1. Обложка', '2. Разбор', '3. Контакт'];
+
+function localEditorialRefine(title, summary) {
+  const cleanTitle = String(title || '').replace(/[—–]/g, '-').trim();
+  const cleanSummary = String(summary || '').replace(/[—–]/g, '-').trim();
+  const sentences = cleanSummary
+    .split(/(?<=[.!?])\s+/)
+    .map(s => s.trim())
+    .filter(s => s.length > 14);
+
+  const shortHeadline = cleanTitle.length > 72 ? `${cleanTitle.slice(0, 69).trim()}...` : cleanTitle;
+  const shortSummary = sentences[0]
+    ? (sentences[0].length > 145 ? `${sentences[0].slice(0, 142).trim()}...` : sentences[0])
+    : cleanSummary;
+  const bullets = sentences
+    .slice(1, 4)
+    .map(s => (s.length > 56 ? `${s.slice(0, 53).trim()}...` : s));
+
+  return { shortHeadline, shortSummary, bullets };
+}
+
 export function NewsStoryModal({ item, onClose }) {
   const { state } = useApp();
   const { showToast } = useToastContext();
@@ -35,6 +59,8 @@ export function NewsStoryModal({ item, onClose }) {
   const user = state.currentUser;
   const preset = item?.storyPreset || {};
 
+  const [isCarousel, setIsCarousel] = useState(true);
+  const [slideIndex, setSlideIndex] = useState(0);
   const [theme, setTheme] = useState(item?.category === 'memes' ? 'meme' : 'dark');
   const [accentColor, setAccentColor] = useState('#0052FF');
   const [badge, setBadge] = useState(preset.badge || 'НОВОСТИ РЫНКА');
@@ -49,9 +75,13 @@ export function NewsStoryModal({ item, onClose }) {
     user?.phone ? formatPhone(user.phone) : ''
   );
   const [bgImage, setBgImage] = useState(null);
+  const [bgLoading, setBgLoading] = useState(false);
   const [isAiAdapting, setIsAiAdapting] = useState(false);
   const [copied, setCopied] = useState(false);
   const [sharingNet, setSharingNet] = useState('');
+
+  const totalSlides = isCarousel ? 3 : 1;
+  const activeSlide = isCarousel ? slideIndex : 0;
 
   const connectedNetworks = useMemo(() => getConnectedSocialNetworks(user), [user]);
 
@@ -72,6 +102,75 @@ export function NewsStoryModal({ item, onClose }) {
     }
   }, [item]);
 
+  // Загружаем фото первоисточника через серверный прокси (обход CORS для Canvas)
+  useEffect(() => {
+    const imageUrl = item?.imageUrl;
+    if (!imageUrl) {
+      setBgImage(null);
+      return;
+    }
+
+    let cancelled = false;
+    const loadImage = (src) => {
+      const img = new Image();
+      img.onload = () => {
+        if (!cancelled) {
+          setBgImage(img);
+          setBgLoading(false);
+        }
+      };
+      img.onerror = () => {
+        if (!cancelled) setBgLoading(false);
+      };
+      img.src = src;
+    };
+
+    if (imageUrl.startsWith('data:')) {
+      loadImage(imageUrl);
+      return () => { cancelled = true; };
+    }
+
+    setBgLoading(true);
+    const token = getToken();
+    apiFetch('/api/ai-proxy', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        ...(token ? { Authorization: `Bearer ${token}` } : {}),
+      },
+      body: JSON.stringify({
+        action: 'proxyImage',
+        url: imageUrl,
+      }),
+    })
+      .then(async (res) => {
+        if (!res.ok) throw new Error('proxy failed');
+        const data = await res.json();
+        if (data?.dataUrl && !cancelled) {
+          loadImage(data.dataUrl);
+        } else {
+          throw new Error('empty dataUrl');
+        }
+      })
+      .catch(() => {
+        if (cancelled) return;
+        const directImg = new Image();
+        directImg.crossOrigin = 'anonymous';
+        directImg.onload = () => {
+          if (!cancelled) {
+            setBgImage(directImg);
+            setBgLoading(false);
+          }
+        };
+        directImg.onerror = () => {
+          if (!cancelled) setBgLoading(false);
+        };
+        directImg.src = imageUrl;
+      });
+
+    return () => { cancelled = true; };
+  }, [item?.imageUrl]);
+
   useEffect(() => {
     let cancelled = false;
     const draw = () => {
@@ -88,6 +187,8 @@ export function NewsStoryModal({ item, onClose }) {
         agentName,
         agentPhone,
         bgImage,
+        slideIndex: activeSlide,
+        totalSlides,
       });
     };
 
@@ -96,22 +197,21 @@ export function NewsStoryModal({ item, onClose }) {
       document.fonts.ready.then(draw);
     }
     return () => { cancelled = true; };
-  }, [theme, accentColor, badge, sourceText, headline, summary, bullets, cta, agentName, agentPhone, bgImage]);
-
-  useEffect(() => {
-    if (!item?.imageUrl) return;
-    let cancelled = false;
-    const img = new Image();
-    img.crossOrigin = 'anonymous';
-    img.onload = () => {
-      if (!cancelled) setBgImage(img);
-    };
-    img.onerror = () => {
-      // Если сервер источника запретил CORS для canvas, оставляем градиентный фон
-    };
-    img.src = item.imageUrl;
-    return () => { cancelled = true; };
-  }, [item?.imageUrl]);
+  }, [
+    theme,
+    accentColor,
+    badge,
+    sourceText,
+    headline,
+    summary,
+    bullets,
+    cta,
+    agentName,
+    agentPhone,
+    bgImage,
+    activeSlide,
+    totalSlides,
+  ]);
 
   useEffect(() => {
     const onKey = (e) => {
@@ -153,16 +253,23 @@ export function NewsStoryModal({ item, onClose }) {
           },
         }),
       });
-      if (!res.ok) throw new Error('Не удалось адаптировать через AI');
+      if (!res.ok) throw new Error('Сервер вернул ошибку');
       const data = await res.json();
       if (data.badge) setBadge(data.badge);
       if (data.headline) setHeadline(data.headline);
       if (data.summary) setSummary(data.summary);
       if (Array.isArray(data.bullets)) setBulletsText(data.bullets.join('\n'));
       if (data.cta) setCta(data.cta);
-      showToast('Текст адаптирован под сторис', 'success');
-    } catch (err) {
-      showToast(err.message || 'Ошибка адаптации', 'error');
+      showToast(
+        data.usedAi ? 'Текст улучшен через AI' : 'Применена быстрая редактура под сторис',
+        'success'
+      );
+    } catch {
+      const refined = localEditorialRefine(headline || item?.title, summary || item?.summary);
+      if (refined.shortHeadline) setHeadline(refined.shortHeadline);
+      if (refined.shortSummary) setSummary(refined.shortSummary);
+      if (refined.bullets.length > 0) setBulletsText(refined.bullets.join('\n'));
+      showToast('Применена локальная редактура под сторис', 'info');
     } finally {
       setIsAiAdapting(false);
     }
@@ -171,10 +278,43 @@ export function NewsStoryModal({ item, onClose }) {
   const handleDownload = () => {
     if (!canvasRef.current) return;
     const link = document.createElement('a');
-    link.download = `story-news-${Date.now()}.png`;
+    link.download = isCarousel
+      ? `story-slide-${activeSlide + 1}-${Date.now()}.png`
+      : `story-news-${Date.now()}.png`;
     link.href = canvasRef.current.toDataURL('image/png');
     link.click();
-    showToast('Сторис сохранена в PNG', 'success');
+    showToast(
+      isCarousel ? `Слайд ${activeSlide + 1} сохранён в PNG` : 'Сторис сохранена в PNG',
+      'success'
+    );
+  };
+
+  const handleDownloadAllSlides = () => {
+    if (!canvasRef.current) return;
+    const offscreen = document.createElement('canvas');
+    const ts = Date.now();
+    for (let idx = 0; idx < 3; idx++) {
+      renderNewsStory(offscreen, {
+        theme,
+        accentColor,
+        badge,
+        sourceText,
+        headline,
+        summary,
+        bullets,
+        cta,
+        agentName,
+        agentPhone,
+        bgImage,
+        slideIndex: idx,
+        totalSlides: 3,
+      });
+      const link = document.createElement('a');
+      link.download = `story-carousel-${idx + 1}-${ts}.png`;
+      link.href = offscreen.toDataURL('image/png');
+      link.click();
+    }
+    showToast('Все 3 слайда карусели сохранены в PNG', 'success');
   };
 
   const buildPostCaption = () => {
@@ -247,7 +387,7 @@ export function NewsStoryModal({ item, onClose }) {
           border: '1px solid var(--border)',
           borderRadius: 20,
           width: '100%',
-          maxWidth: 980,
+          maxWidth: 1020,
           maxHeight: '92vh',
           display: 'flex',
           flexDirection: 'column',
@@ -263,6 +403,8 @@ export function NewsStoryModal({ item, onClose }) {
             justifyContent: 'space-between',
             padding: '16px 20px',
             borderBottom: '1px solid var(--border)',
+            gap: 12,
+            flexWrap: 'wrap',
           }}
         >
           <div>
@@ -270,28 +412,78 @@ export function NewsStoryModal({ item, onClose }) {
               Оформление в Сторис (9:16)
             </h2>
             <p style={{ margin: '2px 0 0', fontSize: 12, color: 'var(--text-muted)' }}>
-              Настройте текст и стиль - скачайте PNG или отправьте в соцсети
+              Фото первоисточника подставляется автоматически - выберите 1 слайд или карусель из 3
             </p>
           </div>
-          <button
-            type="button"
-            onClick={onClose}
-            aria-label="Закрыть конструктор сторис"
-            style={{
-              width: 36,
-              height: 36,
-              borderRadius: 10,
-              border: '1px solid var(--border)',
-              background: 'var(--bg)',
-              color: 'var(--text-secondary)',
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              cursor: 'pointer',
-            }}
-          >
-            <X size={18} />
-          </button>
+
+          <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+            {/* Переключатель 1 слайд / Карусель */}
+            <div
+              style={{
+                display: 'inline-flex',
+                padding: 3,
+                borderRadius: 10,
+                background: 'var(--bg)',
+                border: '1px solid var(--border)',
+              }}
+            >
+              <button
+                type="button"
+                onClick={() => { setIsCarousel(true); setSlideIndex(0); }}
+                style={{
+                  padding: '6px 11px',
+                  borderRadius: 8,
+                  border: 'none',
+                  background: isCarousel ? 'var(--primary)' : 'transparent',
+                  color: isCarousel ? '#fff' : 'var(--text-secondary)',
+                  fontSize: 12,
+                  fontWeight: 700,
+                  cursor: 'pointer',
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  gap: 5,
+                }}
+              >
+                <Layers size={13} /> Карусель (3)
+              </button>
+              <button
+                type="button"
+                onClick={() => { setIsCarousel(false); setSlideIndex(0); }}
+                style={{
+                  padding: '6px 11px',
+                  borderRadius: 8,
+                  border: 'none',
+                  background: !isCarousel ? 'var(--primary)' : 'transparent',
+                  color: !isCarousel ? '#fff' : 'var(--text-secondary)',
+                  fontSize: 12,
+                  fontWeight: 700,
+                  cursor: 'pointer',
+                }}
+              >
+                1 слайд
+              </button>
+            </div>
+
+            <button
+              type="button"
+              onClick={onClose}
+              aria-label="Закрыть конструктор сторис"
+              style={{
+                width: 36,
+                height: 36,
+                borderRadius: 10,
+                border: '1px solid var(--border)',
+                background: 'var(--bg)',
+                color: 'var(--text-secondary)',
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                cursor: 'pointer',
+              }}
+            >
+              <X size={18} />
+            </button>
+          </div>
         </div>
 
         {/* Body */}
@@ -313,8 +505,71 @@ export function NewsStoryModal({ item, onClose }) {
               gap: 12,
             }}
           >
+            {isCarousel && (
+              <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap', justifyContent: 'center' }}>
+                <button
+                  type="button"
+                  onClick={() => setSlideIndex(i => (i + 2) % 3)}
+                  aria-label="Предыдущий слайд"
+                  style={{
+                    width: 28,
+                    height: 28,
+                    borderRadius: 8,
+                    border: '1px solid var(--border)',
+                    background: 'var(--bg)',
+                    color: 'var(--text)',
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    cursor: 'pointer',
+                  }}
+                >
+                  <ChevronLeft size={15} />
+                </button>
+                {SLIDE_LABELS.map((label, idx) => (
+                  <button
+                    key={label}
+                    type="button"
+                    onClick={() => setSlideIndex(idx)}
+                    style={{
+                      padding: '5px 10px',
+                      borderRadius: 8,
+                      border: `1px solid ${activeSlide === idx ? 'var(--primary)' : 'var(--border)'}`,
+                      background: activeSlide === idx ? 'rgba(0, 82, 255, 0.1)' : 'var(--bg)',
+                      color: activeSlide === idx ? 'var(--primary)' : 'var(--text-secondary)',
+                      fontSize: 12,
+                      fontWeight: 700,
+                      cursor: 'pointer',
+                    }}
+                  >
+                    {label}
+                  </button>
+                ))}
+                <button
+                  type="button"
+                  onClick={() => setSlideIndex(i => (i + 1) % 3)}
+                  aria-label="Следующий слайд"
+                  style={{
+                    width: 28,
+                    height: 28,
+                    borderRadius: 8,
+                    border: '1px solid var(--border)',
+                    background: 'var(--bg)',
+                    color: 'var(--text)',
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    cursor: 'pointer',
+                  }}
+                >
+                  <ChevronRight size={15} />
+                </button>
+              </div>
+            )}
+
             <div
               style={{
+                position: 'relative',
                 width: '100%',
                 maxWidth: 310,
                 aspectRatio: '9 / 16',
@@ -329,6 +584,26 @@ export function NewsStoryModal({ item, onClose }) {
                 ref={canvasRef}
                 style={{ width: '100%', height: '100%', display: 'block' }}
               />
+              {bgLoading && (
+                <div
+                  style={{
+                    position: 'absolute',
+                    top: 10,
+                    right: 10,
+                    padding: '4px 9px',
+                    borderRadius: 999,
+                    background: 'rgba(9, 13, 22, 0.78)',
+                    color: '#fff',
+                    fontSize: 11,
+                    fontWeight: 600,
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    gap: 5,
+                  }}
+                >
+                  <Loader2 size={12} className="spin" /> Фото источника...
+                </div>
+              )}
             </div>
 
             <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', justifyContent: 'center' }}>
@@ -340,6 +615,16 @@ export function NewsStoryModal({ item, onClose }) {
               >
                 <Download size={16} /> Скачать PNG
               </button>
+              {isCarousel && (
+                <button
+                  type="button"
+                  className="btn btn-secondary"
+                  onClick={handleDownloadAllSlides}
+                  style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}
+                >
+                  <Layers size={15} /> Все 3 слайда
+                </button>
+              )}
               <button
                 type="button"
                 className="btn btn-secondary"
@@ -403,7 +688,7 @@ export function NewsStoryModal({ item, onClose }) {
                 }}
               >
                 {isAiAdapting ? <Loader2 size={15} className="spin" /> : <Sparkles size={15} />}
-                {isAiAdapting ? 'Улучшаем...' : 'Улучшить текст через AI'}
+                {isAiAdapting ? 'Улучшаем...' : 'Улучшить текст'}
               </button>
 
               <div style={{ display: 'flex', gap: 6 }}>
@@ -420,7 +705,7 @@ export function NewsStoryModal({ item, onClose }) {
                   onClick={() => fileInputRef.current?.click()}
                   style={{ fontSize: 12, padding: '7px 12px', display: 'inline-flex', alignItems: 'center', gap: 5 }}
                 >
-                  <ImageIcon size={14} /> Фон-фото
+                  <ImageIcon size={14} /> Заменить фото
                 </button>
                 {bgImage && (
                   <button

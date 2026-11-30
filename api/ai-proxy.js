@@ -14,7 +14,7 @@
 import { neon } from '@neondatabase/serverless';
 import jwt from 'jsonwebtoken';
 import crypto from 'crypto';
-import { searchRealEstateNews, adaptNewsItemForStory } from './_news-search.js';
+import { searchRealEstateNews, adaptNewsItemForStory, fetchProxiedImage } from './_news-search.js';
 
 const GEMINI_API_KEY = process.env.GEMINI_API_KEY || process.env.VITE_GEMINI_API_KEY;
 const ZHIPU_API_KEY = process.env.ZHIPU_API_KEY || process.env.VITE_ZHIPU_API_KEY;
@@ -180,6 +180,15 @@ export default async function handler(req, res) {
         item,
         aiGenerateFn: async (prompt) => handleGenerateAd(prompt),
       });
+      return res.status(200).json(data);
+    }
+
+    if (action === 'proxyImage') {
+      const { url } = req.body;
+      if (!url) {
+        return res.status(400).json({ error: 'Missing url parameter' });
+      }
+      const data = await fetchProxiedImage(url);
       return res.status(200).json(data);
     }
 

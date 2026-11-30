@@ -1,3 +1,4 @@
+/* global Buffer */
 /**
  * api/_news-search.js — Серверный поиск новостей по недвижимости
  * (официальные новости, мемы, интересные факты, тренды)
@@ -818,23 +819,122 @@ export async function searchRealEstateNews({
 }
 
 /**
- * Адаптирует выбранную новость в формат 9:16 сторис (с AI и детерминированным fallback).
+ * Безопасно скачивает изображение первоисточника на сервере и возвращает data URL
+ * для обхода CORS-ограничений при отрисовке на Canvas.
+ */
+export async function fetchProxiedImage(rawUrl = '') {
+  const urlStr = String(rawUrl || '').trim();
+  if (!urlStr) throw new Error('Missing image url');
+
+  let parsed;
+  try {
+    parsed = new URL(urlStr);
+  } catch {
+    throw new Error('Invalid image url');
+  }
+
+  if (parsed.protocol !== 'https:' && parsed.protocol !== 'http:') {
+    throw new Error('Unsupported protocol');
+  }
+
+  const host = parsed.hostname.toLowerCase();
+  if (
+    host === 'localhost' ||
+    host === '127.0.0.1' ||
+    host === '0.0.0.0' ||
+    host.startsWith('10.') ||
+    host.startsWith('192.168.') ||
+    /^172\.(1[6-9]|2\d|3[01])\./.test(host)
+  ) {
+    throw new Error('Forbidden host');
+  }
+
+  const res = await fetch(urlStr, {
+    headers: {
+      'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36',
+      'Accept': 'image/avif,image/webp,image/apng,image/*,*/*;q=0.8',
+    },
+    signal: AbortSignal.timeout(6500),
+  });
+
+  if (!res.ok) {
+    throw new Error(`Image fetch failed (${res.status})`);
+  }
+
+  const contentType = (res.headers.get('content-type') || 'image/jpeg').split(';')[0].trim();
+  if (!contentType.startsWith('image/')) {
+    throw new Error('URL did not return an image');
+  }
+
+  const buf = Buffer.from(await res.arrayBuffer());
+  if (buf.length > 6 * 1024 * 1024) {
+    throw new Error('Image too large');
+  }
+
+  return {
+    dataUrl: `data:${contentType};base64,${buf.toString('base64')}`,
+    contentType,
+  };
+}
+
+function buildSmartEditorialFallback({ title, summary, category, source }) {
+  const cleanTitle = normalizeDashes(String(title || 'Новости недвижимости').trim())
+    .replace(/^(?:\p{Extended_Pictographic}|\u200d|\ufe0f|\s)+/u, '')
+    .trim();
+  const cleanSummary = normalizeDashes(String(summary || '').trim())
+    .replace(/^(?:\p{Extended_Pictographic}|\u200d|\ufe0f|\s)+/u, '')
+    .trim();
+
+  const basePreset = buildStoryPreset({ title: cleanTitle, summary: cleanSummary, category });
+
+  // Разбиваем текст новости на реальные тезисы по предложениям
+  const sentences = cleanSummary
+    .split(/(?<=[.!?])\s+/)
+    .map(s => s.trim())
+    .filter(s => s.length > 14);
+
+  const shortHeadline = cleanTitle.length > 72 ? `${cleanTitle.slice(0, 69).trim()}...` : cleanTitle;
+  const shortSummary = sentences[0]
+    ? (sentences[0].length > 145 ? `${sentences[0].slice(0, 142).trim()}...` : sentences[0])
+    : basePreset.summary;
+
+  const extractedBullets = sentences
+    .slice(1, 4)
+    .map(s => (s.length > 56 ? `${s.slice(0, 53).trim()}...` : s));
+
+  const bullets = extractedBullets.length >= 2 ? extractedBullets : basePreset.bullets;
+  const srcNote = source ? `\nИсточник: ${source}` : '';
+  const caption = normalizeDashes(
+    `${shortHeadline}\n\n${shortSummary}\n\n${bullets.map(b => `- ${b}`).join('\n')}\n\n${basePreset.cta}${srcNote}\n#недвижимость #новостинедвижимости #риелтор`
+  );
+
+  return {
+    badge: basePreset.badge,
+    headline: shortHeadline,
+    summary: shortSummary,
+    bullets,
+    cta: basePreset.cta,
+    caption,
+    usedAi: false,
+  };
+}
+
+/**
+ * Адаптирует выбранную новость в формат 9:16 сторис (с AI и умным редакторским fallback).
  */
 export async function adaptNewsItemForStory({ item = {}, aiGenerateFn = null } = {}) {
   const category = NEWS_CATEGORIES.includes(item.category) && item.category !== 'all'
     ? item.category
     : 'official';
-  const fallback = buildStoryPreset({
+  const fallback = buildSmartEditorialFallback({
     title: item.title,
     summary: item.summary,
     category,
+    source: item.source,
   });
-  const fallbackCaption = normalizeDashes(
-    `${fallback.headline}\n\n${fallback.summary}\n\n${fallback.cta}\n#недвижимость #новостинедвижимости #риелтор`
-  );
 
   if (!aiGenerateFn || !item.title) {
-    return { ...fallback, caption: fallbackCaption };
+    return fallback;
   }
 
   const prompt = `Адаптируй эту новость/мем по недвижимости для оформления в Instagram/VK/Telegram Сторис (9:16) от лица риелтора.
@@ -870,10 +970,11 @@ export async function adaptNewsItemForStory({ item = {}, aiGenerateFn = null } =
         ? parsed.bullets.slice(0, 3).map(b => normalizeDashes(String(b))).filter(Boolean)
         : fallback.bullets,
       cta: normalizeDashes(String(parsed.cta || fallback.cta)).slice(0, 70),
-      caption: normalizeDashes(String(parsed.caption || fallbackCaption)),
+      caption: normalizeDashes(String(parsed.caption || fallback.caption)),
+      usedAi: true,
     };
   } catch (err) {
     console.warn('[news-search] adaptNewsItemForStory fallback:', err.message);
-    return { ...fallback, caption: fallbackCaption };
+    return fallback;
   }
 }
