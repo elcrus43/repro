@@ -3402,36 +3402,6 @@ export function DetailsPage() {
                                         </span>
                                     </div>
                                     <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-                                        <button
-                                            className="card-clickable"
-                                            onClick={() => openQuickModal('meeting')}
-                                            style={{
-                                                display: 'flex', alignItems: 'center', gap: 4,
-                                                padding: '4px 10px', borderRadius: 8,
-                                                background: 'rgba(124, 58, 237, 0.08)',
-                                                color: '#7c3aed',
-                                                border: '1px solid rgba(124, 58, 237, 0.25)',
-                                                fontSize: 11, fontWeight: 500, cursor: 'pointer'
-                                            }}
-                                            title="Быстро добавить встречу"
-                                        >
-                                            <Calendar size={12} /> + Встреча
-                                        </button>
-                                        <button
-                                            className="card-clickable"
-                                            onClick={() => openQuickModal('call')}
-                                            style={{
-                                                display: 'flex', alignItems: 'center', gap: 4,
-                                                padding: '4px 10px', borderRadius: 8,
-                                                background: 'rgba(0, 82, 255, 0.08)',
-                                                color: 'var(--primary)',
-                                                border: '1px solid rgba(0, 82, 255, 0.25)',
-                                                fontSize: 11, fontWeight: 500, cursor: 'pointer'
-                                            }}
-                                            title="Быстро добавить звонок"
-                                        >
-                                            <Phone size={12} /> + Звонок
-                                        </button>
                                         <button className="icon-btn" onClick={() => navigate(`/history/new?client_id=${id}`)} title="Добавить другое событие" style={{ width: 28, height: 28, borderRadius: 8, border: '1px solid var(--border-light)' }}>
                                             <Plus size={14} />
                                         </button>
