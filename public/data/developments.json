@@ -1,5 +1,5 @@
 {
-  "updated_at": "2026-11-26T09:40:51.280Z",
+  "updated_at": "2026-12-01T07:01:16.089Z",
   "source": "reacrm-kirov-registry",
   "city": "Киров",
   "count": 37,
@@ -2056,9 +2056,9 @@
       "address": "г. Киров, Хлебозаводской проезд, 30",
       "lat": 58.59441,
       "lng": 49.6399,
-      "price_from": 6500000,
-      "price_to": 22000000,
-      "price_sqm_from": 130000,
+      "price_from": 6152200,
+      "price_to": 23152500,
+      "price_sqm_from": 143000,
       "completion_date": "IV кв. 2026 - II кв. 2027",
       "completion_year": 2027,
       "is_completed": false,
@@ -2084,26 +2084,34 @@
         {
           "type": "1k",
           "name": "1-комнатная",
-          "area": "42.0 - 49.0 м²",
-          "price_from": 6500000,
-          "price_sqm": 145000,
-          "count": 8
+          "area": "32.38 - 50.67 м²",
+          "price_from": 6152200,
+          "price_sqm": 167000,
+          "count": 40
         },
         {
           "type": "2k",
           "name": "2-комнатная",
-          "area": "62.0 - 74.0 м²",
-          "price_from": 9100000,
-          "price_sqm": 135000,
-          "count": 10
+          "area": "51.66 - 63.91 м²",
+          "price_from": 8454600,
+          "price_sqm": 147000,
+          "count": 52
         },
         {
           "type": "3k",
           "name": "3-комнатная",
-          "area": "76.0 - 98.0 м²",
-          "price_from": 10000000,
-          "price_sqm": 130000,
-          "count": 7
+          "area": "73.8 - 76.7 м²",
+          "price_from": 10968100,
+          "price_sqm": 143000,
+          "count": 13
+        },
+        {
+          "type": "4k",
+          "name": "4-комнатная",
+          "area": "119.06 - 131.67 м²",
+          "price_from": 22052000,
+          "price_sqm": 175000,
+          "count": 2
         }
       ],
       "domrf_url": "https://xn--80az8a.xn--d1aqf.xn--p1ai/сервисы/каталог-новостроек",
