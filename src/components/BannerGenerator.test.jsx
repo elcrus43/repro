@@ -251,8 +251,16 @@ describe('BannerGenerator phone resolution', () => {
 
     // Check category headings
     expect(screen.getByText('Статус сделки')).toBeInTheDocument();
+    expect(screen.getByText('Расчеты')).toBeInTheDocument();
     expect(screen.getByText('Коммуникации')).toBeInTheDocument();
     expect(screen.getByText('Удобства и отделка')).toBeInTheDocument();
+
+    // Check updated status and settlements items
+    expect(screen.getByRole('button', { name: /Ищем встречный вариант/i })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /^Встречный вариант$/i })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /Ипотека любого банка/i })).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /\+ коммунальные услуги/i })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /Есть комиссия агентства/i })).toBeInTheDocument();
 
     // Toggle communication and amenity stickers
     const gasBtn = screen.getByRole('button', { name: /Газ подведён/i });
