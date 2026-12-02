@@ -1513,7 +1513,9 @@ export function DetailsPage() {
                                             type="button"
                                             onClick={async () => {
                                                 const digits = stripPhone(client.phone);
-                                                const phoneForMax = digits ? `+${digits}` : (client.phone || '');
+                                                const phoneForMax = digits.length === 11 && digits.startsWith('7')
+                                                    ? digits.slice(1)
+                                                    : (digits || client.phone || '');
                                                 if (!phoneForMax) {
                                                     toast.error('У клиента не указан номер телефона');
                                                     return;
@@ -1536,11 +1538,11 @@ export function DetailsPage() {
                                                 }
                                                 window.open('https://web.max.ru/', '_blank', 'noopener,noreferrer');
                                                 toast.info(copiedOk
-                                                    ? `Номер ${phoneForMax} скопирован! Вставьте его в поиск в web.max.ru`
+                                                    ? `Номер ${phoneForMax} скопирован (без +7)! Вставьте в web.max.ru`
                                                     : `Откройте web.max.ru и введите номер ${phoneForMax}`);
                                             }}
                                             className="card-clickable"
-                                            title="Мессенджер MAX (скопирует +7... и откроет web.max.ru)"
+                                            title="Мессенджер MAX (скопирует 10 цифр без +7 и откроет web.max.ru)"
                                             style={{
                                                 width: 24, height: 24, borderRadius: 7,
                                                 background: 'rgba(99, 102, 241, 0.12)',

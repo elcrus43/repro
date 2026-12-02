@@ -180,8 +180,34 @@ export function ReviewRequestModal({
               <h3 style={{ margin: 0, fontSize: 16, fontWeight: 700, color: 'var(--text)' }}>
                 Запросить отзыв
               </h3>
-              <div style={{ fontSize: 12, color: 'var(--text-secondary)' }}>
-                {client.full_name || 'Клиент'}
+              <div style={{ fontSize: 12, color: 'var(--text-secondary)', display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+                <span>{client.full_name || 'Клиент'}</span>
+                {client.phone && (() => {
+                  const d = stripPhone(client.phone);
+                  const ten = d.length === 11 && d.startsWith('7') ? d.slice(1) : d;
+                  return (
+                    <button
+                      type="button"
+                      onClick={async () => {
+                        const ok = await copyTextSafely(ten);
+                        if (ok) toast.success(`Номер ${ten} скопирован (без +7)`);
+                      }}
+                      title="Скопировать 10 цифр номера (удобно для вставки в MAX)"
+                      style={{
+                        border: '1px solid var(--border)',
+                        background: 'var(--bg-light)',
+                        color: 'var(--primary)',
+                        borderRadius: 6,
+                        padding: '1px 6px',
+                        fontSize: 11,
+                        fontWeight: 600,
+                        cursor: 'pointer',
+                      }}
+                    >
+                      +7 {ten} (копировать)
+                    </button>
+                  );
+                })()}
               </div>
             </div>
           </div>
