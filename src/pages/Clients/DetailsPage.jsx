@@ -7,6 +7,7 @@ import { PROPERTY_TYPES, AGENCY_CONTRACT_TYPES, CLIENT_TYPES, CLIENT_TYPE_LABELS
 import { nanoid } from '../../utils/nanoid';
 import { ClientVerificationModal } from '../../components/ClientVerificationModal';
 import { CrossServiceModal } from '../../components/CrossServiceModal';
+import { ReviewRequestModal } from '../../components/ReviewRequestModal';
 import { getCrossServiceTemplate, getCrossServiceStatusMeta, formatCrossServiceShareText } from '../../data/crossServices';
 import { hasPassedDealStage } from '../../utils/matching';
 import {
@@ -25,6 +26,7 @@ import {
     Check,
     Pencil,
     Trash2,
+    Star,
     ShieldCheck,
     AlertTriangle,
     Building2,
@@ -87,6 +89,7 @@ export function DetailsPage() {
         feedback_comment: '',
     });
     const [isBirthdayModalOpen, setIsBirthdayModalOpen] = useState(false);
+    const [isReviewModalOpen, setIsReviewModalOpen] = useState(false);
     const [isContractModalOpen, setIsContractModalOpen] = useState(false);
     const [editingContractId, setEditingContractId] = useState(null);
     const [renewingContractId, setRenewingContractId] = useState(null);
@@ -1508,6 +1511,30 @@ export function DetailsPage() {
                                         </a>
                                         <button
                                             type="button"
+                                            onClick={() => {
+                                                navigator.clipboard?.writeText(formatPhone(client.phone));
+                                                window.open('https://max.ru/', '_blank', 'noopener,noreferrer');
+                                                toast.info('Номер скопирован! Открываем мессенджер MAX');
+                                            }}
+                                            className="card-clickable"
+                                            title="Мессенджер MAX (скопирует номер и откроет max.ru)"
+                                            style={{
+                                                width: 24, height: 24, borderRadius: 7,
+                                                background: 'rgba(99, 102, 241, 0.12)',
+                                                border: '1px solid rgba(99, 102, 241, 0.30)',
+                                                display: 'flex', alignItems: 'center', justifyContent: 'center',
+                                                color: '#4f46e5',
+                                                cursor: 'pointer',
+                                                padding: 0
+                                            }}
+                                        >
+                                            <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+                                                <path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z" />
+                                                <path d="M8.5 14.5v-5l3.5 3.5 3.5-3.5v5" />
+                                            </svg>
+                                        </button>
+                                        <button
+                                            type="button"
                                             onClick={handleSyncContact}
                                             disabled={isSyncingContact}
                                             className="card-clickable"
@@ -1869,6 +1896,22 @@ export function DetailsPage() {
                                         }}
                                     >
                                         <ShieldCheck size={12} /> Проверить в ФССП, МВД
+                                    </button>
+                                    <button
+                                        type="button"
+                                        className="card-clickable"
+                                        onClick={() => setIsReviewModalOpen(true)}
+                                        title="Сгенерировать и отправить запрос отзыва клиенту"
+                                        style={{
+                                            display: 'inline-flex', alignItems: 'center', gap: 5,
+                                            padding: '4px 10px', borderRadius: 8,
+                                            background: 'rgba(245, 158, 11, 0.10)',
+                                            color: '#d97706',
+                                            border: '1px solid rgba(245, 158, 11, 0.28)',
+                                            fontSize: 11, fontWeight: 600, cursor: 'pointer'
+                                        }}
+                                    >
+                                        <Star size={12} /> Запросить отзыв
                                     </button>
                                     {isSellerOrLandlord && (
                                         <button
@@ -5243,6 +5286,14 @@ export function DetailsPage() {
                     onClose={() => setCrossServiceModal({ open: false, item: null })}
                 />
             )}
+
+            <ReviewRequestModal
+                isOpen={isReviewModalOpen}
+                onClose={() => setIsReviewModalOpen(false)}
+                client={client}
+                deals={myDeals}
+                properties={state.properties}
+            />
         </div>
     );
 }
