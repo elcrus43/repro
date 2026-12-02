@@ -96,8 +96,8 @@ export function ReviewRequestModal({
 
   const handleSendMax = () => {
     navigator.clipboard?.writeText(messageText);
-    window.open('https://max.ru/', '_blank', 'noopener,noreferrer');
-    toast.info('Текст скопирован! Открываем мессенджер MAX');
+    window.open('https://web.max.ru/', '_blank', 'noopener,noreferrer');
+    toast.info('Текст скопирован! Откройте чат с клиентом в web.max.ru и вставьте сообщение');
   };
 
   const handleSendSms = () => {

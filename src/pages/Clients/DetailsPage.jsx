@@ -1512,12 +1512,13 @@ export function DetailsPage() {
                                         <button
                                             type="button"
                                             onClick={() => {
-                                                navigator.clipboard?.writeText(formatPhone(client.phone));
-                                                window.open('https://max.ru/', '_blank', 'noopener,noreferrer');
-                                                toast.info('Номер скопирован! Открываем мессенджер MAX');
+                                                const phoneForMax = `+${stripPhone(client.phone)}`;
+                                                navigator.clipboard?.writeText(phoneForMax);
+                                                window.open('https://web.max.ru/', '_blank', 'noopener,noreferrer');
+                                                toast.info('Номер скопирован! Вставьте его в поиск в web.max.ru');
                                             }}
                                             className="card-clickable"
-                                            title="Мессенджер MAX (скопирует номер и откроет max.ru)"
+                                            title="Мессенджер MAX (скопирует +7... и откроет web.max.ru)"
                                             style={{
                                                 width: 24, height: 24, borderRadius: 7,
                                                 background: 'rgba(99, 102, 241, 0.12)',
