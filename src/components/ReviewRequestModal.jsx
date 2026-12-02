@@ -5,56 +5,63 @@ import { stripPhone } from '../utils/format';
 import { getClientSalutation } from '../utils/birthdayGreetingGenerator';
 import {
   REVIEW_GREETINGS,
-  REVIEW_SERVICES,
+  buildClientRenderedServices,
   buildReviewRequestText,
 } from '../utils/reviewRequestGenerator';
 
-export function ReviewRequestModal({ isOpen, onClose, client, deals = [], properties = [] }) {
+export function ReviewRequestModal({
+  isOpen,
+  onClose,
+  client,
+  deals = [],
+  properties = [],
+  crossServices = [],
+}) {
   const { toast } = useToastContext();
   const [greetingId, setGreetingId] = useState('dobry_den');
   const [usePatronymic, setUsePatronymic] = useState(false);
-  const [sourceMode, setSourceMode] = useState(deals.length > 0 ? 'deal' : 'service');
-  const [selectedDealId, setSelectedDealId] = useState(deals[0]?.id || '');
-  const [serviceId, setServiceId] = useState('purchase');
+
+  const renderedServices = useMemo(() => {
+    return buildClientRenderedServices({ client, deals, properties, crossServices });
+  }, [client, deals, properties, crossServices]);
+
+  const [selectedServiceId, setSelectedServiceId] = useState('');
   const [customService, setCustomService] = useState('');
   const [messageText, setMessageText] = useState('');
   const [copied, setCopied] = useState(false);
 
   const salutation = useMemo(() => getClientSalutation(client?.full_name || ''), [client?.full_name]);
 
-  const dealOptions = useMemo(() => {
-    return (deals || []).map(d => {
-      const prop = (properties || []).find(p => p.id === d.property_id);
-      const label = d.title || prop?.address || prop?.city || 'Сделка';
-      return { id: d.id, label };
-    });
-  }, [deals, properties]);
-
+  // Автовыбор первой оказанной услуги при открытии
   useEffect(() => {
     if (!isOpen) return;
-    if (deals.length > 0 && !selectedDealId) {
-      setSelectedDealId(deals[0].id);
+    if (renderedServices.length > 0) {
+      setSelectedServiceId(prev =>
+        renderedServices.some(item => item.id === prev) ? prev : renderedServices[0].id
+      );
+    } else {
+      setSelectedServiceId('custom');
     }
-  }, [isOpen, deals, selectedDealId]);
+  }, [isOpen, renderedServices]);
 
   useEffect(() => {
     if (!isOpen) return;
-    const selectedDealTitle = sourceMode === 'deal'
-      ? (dealOptions.find(d => d.id === selectedDealId)?.label || '')
-      : '';
-
+    const selectedItem = renderedServices.find(item => item.id === selectedServiceId) || null;
     const text = buildReviewRequestText({
       client,
       greetingId,
       usePatronymic,
-      serviceId: sourceMode === 'service' ? serviceId : 'purchase',
-      customService,
-      selectedDealTitle,
+      selectedItem,
+      customService: selectedServiceId === 'custom' ? customService : '',
     });
     setMessageText(text);
-  }, [isOpen, client, greetingId, usePatronymic, sourceMode, selectedDealId, dealOptions, serviceId, customService]);
+  }, [isOpen, client, greetingId, usePatronymic, renderedServices, selectedServiceId, customService]);
 
   if (!isOpen || !client) return null;
+
+  const cleanPatronymic = salutation.greetingName && salutation.greetingName !== 'Уважаемый клиент'
+    ? salutation.greetingName.replace(/^Уважаем(ый|ая)\s+/i, '')
+    : '';
 
   const handleCopy = async () => {
     try {
@@ -179,7 +186,7 @@ export function ReviewRequestModal({ isOpen, onClose, client, deals = [], proper
               <label style={{ fontSize: 12, fontWeight: 600, color: 'var(--text-secondary)' }}>
                 Приветствие
               </label>
-              {salutation.greetingName && salutation.greetingName !== 'Уважаемый клиент' && (
+              {cleanPatronymic && (
                 <label style={{ display: 'inline-flex', alignItems: 'center', gap: 6, fontSize: 12, color: 'var(--text)', cursor: 'pointer' }}>
                   <input
                     type="checkbox"
@@ -187,7 +194,7 @@ export function ReviewRequestModal({ isOpen, onClose, client, deals = [], proper
                     onChange={e => setUsePatronymic(e.target.checked)}
                     style={{ accentColor: 'var(--primary)' }}
                   />
-                  По имени-отчеству ({salutation.greetingName})
+                  По имени-отчеству ({cleanPatronymic})
                 </label>
               )}
             </div>
@@ -214,80 +221,90 @@ export function ReviewRequestModal({ isOpen, onClose, client, deals = [], proper
             </div>
           </div>
 
-          {/* Выбор услуги или сделки */}
+          {/* Выбор из реально оказанных клиенту услуг / сделок / договоров */}
           <div>
-            <div style={{ display: 'flex', gap: 8, marginBottom: 8 }}>
+            <label style={{ display: 'block', fontSize: 12, fontWeight: 600, color: 'var(--text-secondary)', marginBottom: 6 }}>
+              Оказанные клиенту услуги и сделки ({renderedServices.length})
+            </label>
+
+            {renderedServices.length === 0 && (
+              <div style={{ fontSize: 12, color: 'var(--text-secondary)', marginBottom: 8 }}>
+                У клиента пока нет зафиксированных сделок, договоров или кросс-услуг - укажите вручную или оставьте без уточнения.
+              </div>
+            )}
+
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
+              {renderedServices.map(item => {
+                const isSelected = selectedServiceId === item.id;
+                return (
+                  <button
+                    key={item.id}
+                    type="button"
+                    onClick={() => setSelectedServiceId(item.id)}
+                    style={{
+                      textAlign: 'left',
+                      padding: '8px 12px',
+                      borderRadius: 12,
+                      border: isSelected ? '1px solid var(--primary)' : '1px solid var(--border)',
+                      background: isSelected ? 'rgba(0, 82, 255, 0.08)' : 'var(--bg-light)',
+                      color: 'var(--text)',
+                      fontSize: 12.5,
+                      fontWeight: 600,
+                      cursor: 'pointer',
+                      display: 'flex',
+                      alignItems: 'center',
+                      justifyContent: 'space-between',
+                      gap: 8,
+                    }}
+                  >
+                    <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                      {item.label}
+                    </span>
+                    <span style={{
+                      fontSize: 10.5,
+                      padding: '2px 7px',
+                      borderRadius: 6,
+                      background: isSelected ? 'var(--primary)' : 'var(--surface)',
+                      color: isSelected ? '#fff' : 'var(--text-secondary)',
+                      flexShrink: 0,
+                    }}>
+                      {item.badge}
+                    </span>
+                  </button>
+                );
+              })}
+
               <button
                 type="button"
-                onClick={() => setSourceMode('service')}
+                onClick={() => setSelectedServiceId('custom')}
                 style={{
-                  padding: '6px 12px', borderRadius: 10, fontSize: 12, fontWeight: 600, cursor: 'pointer',
-                  border: sourceMode === 'service' ? '1px solid var(--primary)' : '1px solid var(--border)',
-                  background: sourceMode === 'service' ? 'rgba(0, 82, 255, 0.1)' : 'var(--bg-light)',
-                  color: sourceMode === 'service' ? 'var(--primary)' : 'var(--text-secondary)',
+                  textAlign: 'left',
+                  padding: '8px 12px',
+                  borderRadius: 12,
+                  border: selectedServiceId === 'custom' ? '1px solid var(--primary)' : '1px dashed var(--border)',
+                  background: selectedServiceId === 'custom' ? 'rgba(0, 82, 255, 0.08)' : 'transparent',
+                  color: selectedServiceId === 'custom' ? 'var(--primary)' : 'var(--text-secondary)',
+                  fontSize: 12,
+                  fontWeight: 600,
+                  cursor: 'pointer',
                 }}
               >
-                Выбрать услугу
+                + Свой вариант / без указания услуги
               </button>
-              {dealOptions.length > 0 && (
-                <button
-                  type="button"
-                  onClick={() => setSourceMode('deal')}
-                  style={{
-                    padding: '6px 12px', borderRadius: 10, fontSize: 12, fontWeight: 600, cursor: 'pointer',
-                    border: sourceMode === 'deal' ? '1px solid var(--primary)' : '1px solid var(--border)',
-                    background: sourceMode === 'deal' ? 'rgba(0, 82, 255, 0.1)' : 'var(--bg-light)',
-                    color: sourceMode === 'deal' ? 'var(--primary)' : 'var(--text-secondary)',
-                  }}
-                >
-                  Выбрать сделку ({dealOptions.length})
-                </button>
-              )}
             </div>
 
-            {sourceMode === 'deal' && dealOptions.length > 0 ? (
-              <select
-                value={selectedDealId}
-                onChange={e => setSelectedDealId(e.target.value)}
+            {selectedServiceId === 'custom' && (
+              <input
+                type="text"
+                value={customService}
+                onChange={e => setCustomService(e.target.value)}
+                placeholder="Например: подбор квартиры или оформление ипотеки (можно оставить пустым)"
                 style={{
-                  width: '100%', padding: '10px 12px', borderRadius: 12,
+                  width: '100%', boxSizing: 'border-box', padding: '10px 12px', borderRadius: 12,
                   border: '1px solid var(--border)', background: 'var(--bg-light)',
-                  color: 'var(--text)', fontSize: 13, fontWeight: 600,
+                  color: 'var(--text)', fontSize: 13, marginTop: 8,
                 }}
-              >
-                {dealOptions.map(d => (
-                  <option key={d.id} value={d.id}>{d.label}</option>
-                ))}
-              </select>
-            ) : (
-              <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-                <select
-                  value={serviceId}
-                  onChange={e => setServiceId(e.target.value)}
-                  style={{
-                    width: '100%', padding: '10px 12px', borderRadius: 12,
-                    border: '1px solid var(--border)', background: 'var(--bg-light)',
-                    color: 'var(--text)', fontSize: 13, fontWeight: 600,
-                  }}
-                >
-                  {REVIEW_SERVICES.map(s => (
-                    <option key={s.id} value={s.id}>{s.label}</option>
-                  ))}
-                </select>
-                {serviceId === 'custom' && (
-                  <input
-                    type="text"
-                    value={customService}
-                    onChange={e => setCustomService(e.target.value)}
-                    placeholder="Например: оформление страховки или продажа дома"
-                    style={{
-                      width: '100%', boxSizing: 'border-box', padding: '10px 12px', borderRadius: 12,
-                      border: '1px solid var(--border)', background: 'var(--bg-light)',
-                      color: 'var(--text)', fontSize: 13,
-                    }}
-                  />
-                )}
-              </div>
+              />
             )}
           </div>
 

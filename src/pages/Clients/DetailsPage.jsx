@@ -5293,6 +5293,7 @@ export function DetailsPage() {
                 client={client}
                 deals={myDeals}
                 properties={state.properties}
+                crossServices={(state.crossServices || []).filter(cs => cs.client_id === client.id)}
             />
         </div>
     );

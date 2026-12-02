@@ -1,21 +1,11 @@
 import { getClientSalutation } from './birthdayGreetingGenerator';
+import { getCrossServiceTemplate } from '../data/crossServices';
 
 export const REVIEW_GREETINGS = [
   { id: 'dobry_den', label: 'Добрый день' },
   { id: 'zdravstvuyte', label: 'Здравствуйте' },
   { id: 'dobroye_utro', label: 'Доброе утро' },
   { id: 'dobry_vecher', label: 'Добрый вечер' },
-];
-
-export const REVIEW_SERVICES = [
-  { id: 'purchase', label: 'Покупка недвижимости', phrase: 'покупки недвижимости' },
-  { id: 'sale', label: 'Продажа недвижимости', phrase: 'продажи недвижимости' },
-  { id: 'rent_out', label: 'Сдача в аренду / найм', phrase: 'сдачи недвижимости в аренду' },
-  { id: 'rent_in', label: 'Подбор аренды / найма', phrase: 'подбора жилья в аренду' },
-  { id: 'mortgage', label: 'Оформление ипотеки', phrase: 'оформления ипотеки' },
-  { id: 'legal', label: 'Юридическое сопровождение', phrase: 'юридического сопровождения сделки' },
-  { id: 'cross_service', label: 'Кросс-услуга', phrase: 'оформления дополнительной услуги' },
-  { id: 'custom', label: 'Свой вариант', phrase: '' },
 ];
 
 export const REVIEW_BODY_TEXT = [
@@ -29,13 +19,71 @@ export const REVIEW_BODY_TEXT = [
   'Домклик https://agencies.domclick.ru/agent/41187692',
 ].join('\n');
 
+/**
+ * Собирает список реально оказанных клиенту услуг, сделок и договоров из CRM.
+ */
+export function buildClientRenderedServices({
+  client,
+  deals = [],
+  properties = [],
+  crossServices = [],
+} = {}) {
+  const items = [];
+  const propsById = new Map((properties || []).map(p => [p.id, p]));
+
+  // 1. Сделки клиента
+  (deals || []).forEach(d => {
+    const prop = d.property_id ? propsById.get(d.property_id) : null;
+    const objectLabel = d.title || prop?.address || prop?.city || 'Недвижимость';
+    items.push({
+      id: `deal:${d.id}`,
+      kind: 'deal',
+      badge: 'Сделка',
+      label: objectLabel,
+      contextSentence: `Поздравляю Вас с завершением сделки (${objectLabel})!`,
+    });
+  });
+
+  // 2. Кросс-услуги клиента
+  (crossServices || [])
+    .filter(cs => !client?.id || cs.client_id === client.id)
+    .forEach(cs => {
+      const tpl = getCrossServiceTemplate(cs.service_type);
+      const addrPart = cs.address ? ` (${cs.address})` : '';
+      items.push({
+        id: `cross:${cs.id}`,
+        kind: 'cross_service',
+        badge: 'Кросс-услуга',
+        label: `${tpl.shortTitle}${addrPart}`,
+        contextSentence: `Благодарю Вас за сотрудничество по услуге «${tpl.shortTitle}»${addrPart}!`,
+      });
+    });
+
+  // 3. Агентские договоры клиента
+  const contracts = Array.isArray(client?.agency_contracts) ? client.agency_contracts : [];
+  contracts.forEach((ct, idx) => {
+    if (!ct) return;
+    const prop = ct.property_id ? propsById.get(ct.property_id) : null;
+    const contractTitle = ct.contract_type || 'Агентский договор';
+    const addrPart = prop?.address ? ` (${prop.address})` : '';
+    items.push({
+      id: `contract:${ct.id || idx}`,
+      kind: 'contract',
+      badge: 'Договор',
+      label: `${contractTitle}${addrPart}`,
+      contextSentence: `Благодарю Вас за сотрудничество по услуге «${contractTitle}»${addrPart}!`,
+    });
+  });
+
+  return items;
+}
+
 export function buildReviewRequestText({
   client,
   greetingId = 'dobry_den',
   usePatronymic = false,
-  serviceId = 'purchase',
+  selectedItem = null,
   customService = '',
-  selectedDealTitle = '',
 } = {}) {
   const greetingObj = REVIEW_GREETINGS.find(g => g.id === greetingId) || REVIEW_GREETINGS[0];
   const salutation = getClientSalutation(client?.full_name || '');
@@ -52,17 +100,12 @@ export function buildReviewRequestText({
     : `${greetingObj.label}!`;
 
   let contextLine = '';
-  if (selectedDealTitle) {
-    contextLine = `Поздравляю Вас с завершением сделки (${selectedDealTitle})!`;
-  } else if (serviceId === 'custom') {
-    const cleanCustom = String(customService || '').trim();
-    contextLine = cleanCustom
-      ? `Благодарю Вас за обращение по вопросу: ${cleanCustom}.`
-      : '';
+  if (selectedItem?.contextSentence) {
+    contextLine = selectedItem.contextSentence;
   } else {
-    const srv = REVIEW_SERVICES.find(s => s.id === serviceId);
-    if (srv?.phrase) {
-      contextLine = `Благодарю Вас за сотрудничество в вопросе ${srv.phrase}!`;
+    const cleanCustom = String(customService || '').trim();
+    if (cleanCustom) {
+      contextLine = `Благодарю Вас за сотрудничество по вопросу: ${cleanCustom}!`;
     }
   }
 
