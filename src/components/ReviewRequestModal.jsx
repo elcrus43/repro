@@ -2,6 +2,7 @@ import React, { useState, useEffect, useMemo } from 'react';
 import { X, Star, Copy, Check, Send, MessageCircle } from 'lucide-react';
 import { useToastContext } from './Toast';
 import { stripPhone } from '../utils/format';
+import { copyTextReliable } from '../utils/clipboard';
 import { getClientSalutation } from '../utils/birthdayGreetingGenerator';
 import {
   REVIEW_GREETINGS,
@@ -63,26 +64,7 @@ export function ReviewRequestModal({
     ? salutation.greetingName.replace(/^Уважаем(ый|ая)\s+/i, '')
     : '';
 
-  const copyTextSafely = async (text) => {
-    try {
-      await navigator.clipboard.writeText(text);
-      return true;
-    } catch {
-      try {
-        const ta = document.createElement('textarea');
-        ta.value = text;
-        ta.style.position = 'fixed';
-        ta.style.opacity = '0';
-        document.body.appendChild(ta);
-        ta.select();
-        const ok = document.execCommand('copy');
-        document.body.removeChild(ta);
-        return ok;
-      } catch {
-        return false;
-      }
-    }
-  };
+  const copyTextSafely = copyTextReliable;
 
   const handleCopy = async () => {
     const ok = await copyTextSafely(messageText);

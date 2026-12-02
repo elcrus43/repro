@@ -8,6 +8,7 @@ import { nanoid } from '../../utils/nanoid';
 import { ClientVerificationModal } from '../../components/ClientVerificationModal';
 import { CrossServiceModal } from '../../components/CrossServiceModal';
 import { ReviewRequestModal } from '../../components/ReviewRequestModal';
+import { copyTextReliable } from '../../utils/clipboard';
 import { getCrossServiceTemplate, getCrossServiceStatusMeta, formatCrossServiceShareText } from '../../data/crossServices';
 import { hasPassedDealStage } from '../../utils/matching';
 import {
@@ -1512,30 +1513,16 @@ export function DetailsPage() {
                                         <button
                                             type="button"
                                             onClick={async () => {
-                                                const digits = stripPhone(client.phone);
+                                                const rawPhone = client.phone || (Array.isArray(client.phones) ? client.phones[0] : '') || '';
+                                                const digits = stripPhone(rawPhone);
                                                 const phoneForMax = digits.length === 11 && digits.startsWith('7')
                                                     ? digits.slice(1)
-                                                    : (digits || client.phone || '');
+                                                    : (digits || rawPhone);
                                                 if (!phoneForMax) {
                                                     toast.error('У клиента не указан номер телефона');
                                                     return;
                                                 }
-                                                let copiedOk = false;
-                                                try {
-                                                    await navigator.clipboard.writeText(phoneForMax);
-                                                    copiedOk = true;
-                                                } catch {
-                                                    try {
-                                                        const ta = document.createElement('textarea');
-                                                        ta.value = phoneForMax;
-                                                        ta.style.position = 'fixed';
-                                                        ta.style.opacity = '0';
-                                                        document.body.appendChild(ta);
-                                                        ta.select();
-                                                        copiedOk = document.execCommand('copy');
-                                                        document.body.removeChild(ta);
-                                                    } catch { /* ignore */ }
-                                                }
+                                                const copiedOk = await copyTextReliable(phoneForMax);
                                                 window.open('https://web.max.ru/', '_blank', 'noopener,noreferrer');
                                                 toast.info(copiedOk
                                                     ? `Номер ${phoneForMax} скопирован (без +7)! Вставьте в web.max.ru`
