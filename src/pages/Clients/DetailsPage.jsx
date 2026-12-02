@@ -1511,11 +1511,33 @@ export function DetailsPage() {
                                         </a>
                                         <button
                                             type="button"
-                                            onClick={() => {
-                                                const phoneForMax = `+${stripPhone(client.phone)}`;
-                                                navigator.clipboard?.writeText(phoneForMax);
+                                            onClick={async () => {
+                                                const digits = stripPhone(client.phone);
+                                                const phoneForMax = digits ? `+${digits}` : (client.phone || '');
+                                                if (!phoneForMax) {
+                                                    toast.error('У клиента не указан номер телефона');
+                                                    return;
+                                                }
+                                                let copiedOk = false;
+                                                try {
+                                                    await navigator.clipboard.writeText(phoneForMax);
+                                                    copiedOk = true;
+                                                } catch {
+                                                    try {
+                                                        const ta = document.createElement('textarea');
+                                                        ta.value = phoneForMax;
+                                                        ta.style.position = 'fixed';
+                                                        ta.style.opacity = '0';
+                                                        document.body.appendChild(ta);
+                                                        ta.select();
+                                                        copiedOk = document.execCommand('copy');
+                                                        document.body.removeChild(ta);
+                                                    } catch { /* ignore */ }
+                                                }
                                                 window.open('https://web.max.ru/', '_blank', 'noopener,noreferrer');
-                                                toast.info('Номер скопирован! Вставьте его в поиск в web.max.ru');
+                                                toast.info(copiedOk
+                                                    ? `Номер ${phoneForMax} скопирован! Вставьте его в поиск в web.max.ru`
+                                                    : `Откройте web.max.ru и введите номер ${phoneForMax}`);
                                             }}
                                             className="card-clickable"
                                             title="Мессенджер MAX (скопирует +7... и откроет web.max.ru)"

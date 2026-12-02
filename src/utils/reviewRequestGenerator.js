@@ -11,7 +11,6 @@ export const REVIEW_GREETINGS = [
 export const REVIEW_BODY_TEXT = [
   'Спасибо, что доверили мне и команде Самолет Плюс такое важное и ответственное дело. Нам очень важно Ваше мнение, поэтому прошу написать',
   'небольшой отзыв о работе агента в одном или нескольких сервисов (требуется регистрация): ',
-  'Авито https://bit.ly/4i9TEeo',
   'Яндекс Карты https://yandex.ru/maps/org/agent_po_nedvizhimosti_yelchugina_aleksandra/185549069267/reviews/?ll=49.680923%2C58.597523&utm_source=share&z=14',
   'Google Карты https://g.page/r/CW52Yxli4i-1EBI/review ',
   '2ГИС https://2gis.ru/kirov/firm/70000001105589890/tab/reviews',

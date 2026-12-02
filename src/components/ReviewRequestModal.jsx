@@ -63,13 +63,34 @@ export function ReviewRequestModal({
     ? salutation.greetingName.replace(/^Уважаем(ый|ая)\s+/i, '')
     : '';
 
-  const handleCopy = async () => {
+  const copyTextSafely = async (text) => {
     try {
-      await navigator.clipboard.writeText(messageText);
+      await navigator.clipboard.writeText(text);
+      return true;
+    } catch {
+      try {
+        const ta = document.createElement('textarea');
+        ta.value = text;
+        ta.style.position = 'fixed';
+        ta.style.opacity = '0';
+        document.body.appendChild(ta);
+        ta.select();
+        const ok = document.execCommand('copy');
+        document.body.removeChild(ta);
+        return ok;
+      } catch {
+        return false;
+      }
+    }
+  };
+
+  const handleCopy = async () => {
+    const ok = await copyTextSafely(messageText);
+    if (ok) {
       setCopied(true);
       toast.success('Текст запроса отзыва скопирован');
       setTimeout(() => setCopied(false), 2000);
-    } catch {
+    } else {
       toast.error('Не удалось скопировать текст');
     }
   };
@@ -83,19 +104,19 @@ export function ReviewRequestModal({
     window.open(`https://wa.me/${clean}?text=${encodeURIComponent(messageText)}`, '_blank', 'noopener,noreferrer');
   };
 
-  const handleSendTelegram = () => {
+  const handleSendTelegram = async () => {
     if (!client.phone) {
       toast.error('У клиента не указан номер телефона');
       return;
     }
-    navigator.clipboard?.writeText(messageText);
+    await copyTextSafely(messageText);
     const clean = stripPhone(client.phone);
     window.open(`https://t.me/+${clean}`, '_blank', 'noopener,noreferrer');
     toast.info('Текст скопирован! Открываем Telegram');
   };
 
-  const handleSendMax = () => {
-    navigator.clipboard?.writeText(messageText);
+  const handleSendMax = async () => {
+    await copyTextSafely(messageText);
     window.open('https://web.max.ru/', '_blank', 'noopener,noreferrer');
     toast.info('Текст скопирован! Откройте чат с клиентом в web.max.ru и вставьте сообщение');
   };

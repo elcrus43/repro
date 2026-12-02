@@ -37,7 +37,8 @@ describe('reviewRequestGenerator', () => {
 
     expect(text).toContain('Добрый день, Сергей!');
     expect(text).toContain('Благодарю Вас за сотрудничество по услуге «Клининг»!');
-    expect(text).toContain('Авито https://bit.ly/4i9TEeo');
+    expect(text).not.toContain('bit.ly/4i9TEeo');
+    expect(text).toContain('Яндекс Карты');
     expect(text).toContain(REVIEW_BODY_TEXT);
   });
 
