@@ -2212,12 +2212,12 @@ export const DEFAULT_DEVELOPMENTS = [
     "address": "г. Киров, ул. Романа Ердякова, 9",
     "lat": 58.60955,
     "lng": 49.6358,
-    "price_from": 4970000,
-    "price_to": 9800000,
-    "price_sqm_from": 116000,
-    "completion_date": "IV кв. 2026",
+    "price_from": 5218270,
+    "price_to": 9274500,
+    "price_sqm_from": 109400,
+    "completion_date": "Сдан (II кв. 2026)",
     "completion_year": 2026,
-    "is_completed": false,
+    "is_completed": true,
     "housing_class": "Комфорт",
     "finishing": [
       "rough",
@@ -2234,24 +2234,24 @@ export const DEFAULT_DEVELOPMENTS = [
     "features": [
       "Выбор чистовой отделки",
       "Рассрочка",
-      "Сдача в IV кв. 2026"
+      "Дом сдан (II кв. 2026)"
     ],
     "apartments": [
       {
         "type": "1k",
         "name": "1-комнатная",
-        "area": "38.0 - 43.0 м²",
-        "price_from": 4970000,
-        "price_sqm": 124000,
-        "count": 9
+        "area": "37.18 - 50.7 м²",
+        "price_from": 5218270,
+        "price_sqm": 118000,
+        "count": 20
       },
       {
         "type": "2k",
         "name": "2-комнатная",
-        "area": "55.0 - 68.7 м²",
-        "price_from": 6600000,
-        "price_sqm": 116000,
-        "count": 11
+        "area": "55.09 - 69.21 м²",
+        "price_from": 6664340,
+        "price_sqm": 109400,
+        "count": 37
       }
     ],
     "domrf_url": "https://xn--80az8a.xn--d1aqf.xn--p1ai/сервисы/каталог-новостроек",
@@ -2322,7 +2322,7 @@ const STORAGE_KEY = 'reacrm_custom_developments';
 const REMOTE_CACHE_KEY = 'reacrm_developments_remote_cache';
 const REMOTE_META_KEY = 'reacrm_developments_sync_meta';
 
-const CATALOG_VERSION = '2026-12-01-v1';
+const CATALOG_VERSION = '2026-12-08-v1';
 
 function mergeDevelopmentsLists(baseList, customList) {
   const map = new Map();
