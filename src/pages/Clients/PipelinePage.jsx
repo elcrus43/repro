@@ -15,24 +15,26 @@ import {
 } from 'lucide-react';
 
 const EXCLUDED_TYPES = ['developer', 'agent', 'lawyer'];
-const DEAL_TYPES = ['buyer', 'seller', 'legal_entity', 'landlord', 'tenant', 'lessor', 'lessee'];
+const DEAL_TYPES = ['buyer', 'seller', 'legal_entity', 'landlord', 'tenant', 'lessor', 'lessee', 'cross_service'];
 
 const CLIENT_TYPE_INFO = {
-  buyer:        { label: 'Покупатель',   color: '#3b82f6', bg: 'rgba(59, 130, 246, 0.10)', border: 'rgba(59, 130, 246, 0.25)' },
-  seller:       { label: 'Продавец',     color: '#10b981', bg: 'rgba(16, 185, 129, 0.10)', border: 'rgba(16, 185, 129, 0.25)' },
-  legal_entity: { label: 'Юр. лицо',     color: '#0284c7', bg: 'rgba(2, 132, 199, 0.10)', border: 'rgba(2, 132, 199, 0.25)' },
-  landlord:     { label: 'Наймодатель',  color: '#8b5cf6', bg: 'rgba(139, 92, 246, 0.10)', border: 'rgba(139, 92, 246, 0.25)' },
-  tenant:       { label: 'Наниматель',   color: '#f59e0b', bg: 'rgba(245, 158, 11, 0.10)', border: 'rgba(245, 158, 11, 0.25)' },
-  lessor:       { label: 'Арендодатель', color: '#8b5cf6', bg: 'rgba(139, 92, 246, 0.10)', border: 'rgba(139, 92, 246, 0.25)' },
-  lessee:       { label: 'Арендатор',    color: '#f59e0b', bg: 'rgba(245, 158, 11, 0.10)', border: 'rgba(245, 158, 11, 0.25)' },
+  buyer:         { label: 'Покупатель',   color: '#3b82f6', bg: 'rgba(59, 130, 246, 0.10)', border: 'rgba(59, 130, 246, 0.25)' },
+  seller:        { label: 'Продавец',     color: '#10b981', bg: 'rgba(16, 185, 129, 0.10)', border: 'rgba(16, 185, 129, 0.25)' },
+  legal_entity:  { label: 'Юр. лицо',     color: '#0284c7', bg: 'rgba(2, 132, 199, 0.10)', border: 'rgba(2, 132, 199, 0.25)' },
+  landlord:      { label: 'Наймодатель',  color: '#8b5cf6', bg: 'rgba(139, 92, 246, 0.10)', border: 'rgba(139, 92, 246, 0.25)' },
+  tenant:        { label: 'Наниматель',   color: '#f59e0b', bg: 'rgba(245, 158, 11, 0.10)', border: 'rgba(245, 158, 11, 0.25)' },
+  lessor:        { label: 'Арендодатель', color: '#8b5cf6', bg: 'rgba(139, 92, 246, 0.10)', border: 'rgba(139, 92, 246, 0.25)' },
+  lessee:        { label: 'Арендатор',    color: '#f59e0b', bg: 'rgba(245, 158, 11, 0.10)', border: 'rgba(245, 158, 11, 0.25)' },
+  cross_service: { label: 'Кросс-услуги', color: '#0284c7', bg: 'rgba(2, 132, 199, 0.10)', border: 'rgba(2, 132, 199, 0.25)' },
 };
 
 const SEGMENTS = [
-  { id: 'all',          label: 'Все клиенты' },
-  { id: 'buyer',        label: 'Покупатели' },
-  { id: 'seller',       label: 'Продавцы' },
-  { id: 'legal_entity', label: 'Юрлица' },
-  { id: 'rent',         label: 'Аренда / Найм' },
+  { id: 'all',           label: 'Все клиенты' },
+  { id: 'buyer',         label: 'Покупатели' },
+  { id: 'seller',        label: 'Продавцы' },
+  { id: 'legal_entity',  label: 'Юрлица' },
+  { id: 'rent',          label: 'Аренда / Найм' },
+  { id: 'cross_service', label: 'Кросс-услуги' },
 ];
 
 const toLocalISOString = (date) => {
@@ -118,13 +120,14 @@ export function PipelinePage({ initialSegment = 'all', scope = 'mine' }) {
 
   // Counts per segment
   const segmentCounts = useMemo(() => {
-    const counts = { all: dealClients.length, buyer: 0, seller: 0, legal_entity: 0, rent: 0 };
+    const counts = { all: dealClients.length, buyer: 0, seller: 0, legal_entity: 0, rent: 0, cross_service: 0 };
     dealClients.forEach(c => {
       const types = Array.isArray(c.client_types) ? c.client_types : (c.client_type ? [c.client_type] : []);
       if (types.includes('buyer')) counts.buyer++;
       if (types.includes('seller')) counts.seller++;
       if (types.includes('legal_entity')) counts.legal_entity++;
       if (types.some(t => ['landlord', 'tenant', 'lessor', 'lessee'].includes(t))) counts.rent++;
+      if (types.includes('cross_service')) counts.cross_service++;
     });
     return counts;
   }, [dealClients]);
@@ -154,6 +157,12 @@ export function PipelinePage({ initialSegment = 'all', scope = 'mine' }) {
       return dealClients.filter(c => {
         const types = Array.isArray(c.client_types) ? c.client_types : (c.client_type ? [c.client_type] : []);
         return types.some(t => ['landlord', 'tenant', 'lessor', 'lessee'].includes(t));
+      });
+    }
+    if (activeSegment === 'cross_service') {
+      return dealClients.filter(c => {
+        const types = Array.isArray(c.client_types) ? c.client_types : (c.client_type ? [c.client_type] : []);
+        return types.includes('cross_service');
       });
     }
     return dealClients;
@@ -507,6 +516,276 @@ export function PipelinePage({ initialSegment = 'all', scope = 'mine' }) {
             </button>
           );
         })}
+      </div>
+
+      {/* ── ПОЛЯ ДЛЯ ПЕРЕНОСА КАРТОЧЕК: "СДЕЛКА ЗАКРЫТА" И "ОТКАЗ / АРХИВ" ── */}
+      <div style={{
+        display: 'grid',
+        gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))',
+        gap: 12,
+        paddingBottom: 6
+      }}>
+        {/* Drop Zone: Сделка закрыта */}
+        <div
+          onDragOver={(e) => {
+            e.preventDefault();
+            if (activeDropZone !== 'completed') setActiveDropZone('completed');
+          }}
+          onDragLeave={() => setActiveDropZone(null)}
+          onDrop={(e) => {
+            setActiveDropZone(null);
+            handleDrop(e, 'completed');
+          }}
+          style={{
+            border: activeDropZone === 'completed'
+              ? '2px solid #0f766e'
+              : '2px dashed rgba(15, 118, 110, 0.40)',
+            background: activeDropZone === 'completed'
+              ? 'rgba(15, 118, 110, 0.16)'
+              : 'rgba(15, 118, 110, 0.05)',
+            borderRadius: 16,
+            padding: '12px 16px',
+            display: 'flex',
+            flexDirection: 'column',
+            gap: 10,
+            transition: 'all 0.2s ease',
+            boxShadow: activeDropZone === 'completed' ? '0 0 16px rgba(15, 118, 110, 0.25)' : 'none',
+            cursor: 'default'
+          }}
+        >
+          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12 }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
+              <div style={{
+                width: 36, height: 36, borderRadius: 10,
+                background: 'rgba(15, 118, 110, 0.14)',
+                color: '#0f766e',
+                display: 'flex', alignItems: 'center', justifyContent: 'center',
+                flexShrink: 0
+              }}>
+                <CheckCircle2 size={20} />
+              </div>
+              <div>
+                <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                  <span className="font-oswald" style={{ fontSize: 14, fontWeight: 600, color: '#0f766e', letterSpacing: '0.03em' }}>
+                    СДЕЛКА ЗАКРЫТА
+                  </span>
+                  <span style={{
+                    fontSize: 11, fontWeight: 700,
+                    background: 'rgba(15, 118, 110, 0.15)',
+                    color: '#0f766e',
+                    borderRadius: 8, padding: '2px 8px'
+                  }}>
+                    {completedCards.length}
+                  </span>
+                </div>
+                <div style={{ fontSize: 11, color: 'var(--text-secondary)', marginTop: 2 }}>
+                  Перетащите карточку сюда для успешного закрытия сделки
+                </div>
+              </div>
+            </div>
+
+            {completedCards.length > 0 && (
+              <button
+                type="button"
+                onClick={() => setShowCompletedList(prev => !prev)}
+                style={{
+                  padding: '6px 12px',
+                  borderRadius: 10,
+                  border: '1px solid rgba(15, 118, 110, 0.3)',
+                  background: showCompletedList ? '#0f766e' : 'var(--surface)',
+                  color: showCompletedList ? '#ffffff' : '#0f766e',
+                  fontSize: 12,
+                  fontWeight: 500,
+                  cursor: 'pointer',
+                  whiteSpace: 'nowrap',
+                  display: 'flex',
+                  alignItems: 'center',
+                  gap: 4
+                }}
+              >
+                <span>{showCompletedList ? 'Скрыть' : `Список (${completedCards.length})`}</span>
+                {showCompletedList ? <ChevronUp size={14} /> : <ChevronDown size={14} />}
+              </button>
+            )}
+          </div>
+
+          {/* Expandable list of closed deal clients */}
+          {showCompletedList && completedCards.length > 0 && (
+            <div style={{
+              display: 'flex',
+              flexDirection: 'column',
+              gap: 6,
+              maxHeight: 240,
+              overflowY: 'auto',
+              paddingTop: 6,
+              borderTop: '1px solid rgba(15, 118, 110, 0.15)'
+            }}>
+              {completedCards.map(client => (
+                <div
+                  key={client.id}
+                  className="card-clickable"
+                  onClick={() => navigate(`/clients/${client.id}`)}
+                  style={{
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'space-between',
+                    padding: '8px 12px',
+                    background: 'var(--surface)',
+                    borderRadius: 10,
+                    border: '1px solid rgba(15, 118, 110, 0.2)',
+                    fontSize: 12.5
+                  }}
+                >
+                  <div style={{ display: 'flex', alignItems: 'center', gap: 8, overflow: 'hidden' }}>
+                    <CheckCircle2 size={14} color="#0f766e" />
+                    <span style={{ fontWeight: 600, color: 'var(--text)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                      {client.full_name}
+                    </span>
+                    {client.phone && (
+                      <span style={{ fontSize: 11, color: 'var(--text-secondary)' }}>
+                        {formatPhone(client.phone)}
+                      </span>
+                    )}
+                  </div>
+                  <span style={{ fontSize: 11, color: '#0f766e', fontWeight: 600, marginLeft: 8 }}>
+                    Профиль →
+                  </span>
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+
+        {/* Drop Zone: Отказ / Архив */}
+        <div
+          onDragOver={(e) => {
+            e.preventDefault();
+            if (activeDropZone !== 'refused') setActiveDropZone('refused');
+          }}
+          onDragLeave={() => setActiveDropZone(null)}
+          onDrop={(e) => {
+            setActiveDropZone(null);
+            handleDrop(e, 'refused');
+          }}
+          style={{
+            border: activeDropZone === 'refused'
+              ? '2px solid #ef4444'
+              : '2px dashed rgba(239, 68, 68, 0.40)',
+            background: activeDropZone === 'refused'
+              ? 'rgba(239, 68, 68, 0.12)'
+              : 'rgba(239, 68, 68, 0.04)',
+            borderRadius: 16,
+            padding: '12px 16px',
+            display: 'flex',
+            flexDirection: 'column',
+            gap: 10,
+            transition: 'all 0.2s ease',
+            boxShadow: activeDropZone === 'refused' ? '0 0 16px rgba(239, 68, 68, 0.25)' : 'none',
+            cursor: 'default'
+          }}
+        >
+          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12 }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
+              <div style={{
+                width: 36, height: 36, borderRadius: 10,
+                background: 'rgba(239, 68, 68, 0.12)',
+                color: '#ef4444',
+                display: 'flex', alignItems: 'center', justifyContent: 'center',
+                flexShrink: 0
+              }}>
+                <XCircle size={20} />
+              </div>
+              <div>
+                <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                  <span className="font-oswald" style={{ fontSize: 14, fontWeight: 600, color: '#ef4444', letterSpacing: '0.03em' }}>
+                    ОТКАЗ / АРХИВ
+                  </span>
+                  <span style={{
+                    fontSize: 11, fontWeight: 700,
+                    background: 'rgba(239, 68, 68, 0.15)',
+                    color: '#ef4444',
+                    borderRadius: 8, padding: '2px 8px'
+                  }}>
+                    {refusedCards.length}
+                  </span>
+                </div>
+                <div style={{ fontSize: 11, color: 'var(--text-secondary)', marginTop: 2 }}>
+                  Перетащите карточку сюда в случае отказа клиента
+                </div>
+              </div>
+            </div>
+
+            {refusedCards.length > 0 && (
+              <button
+                type="button"
+                onClick={() => setShowRefusedList(prev => !prev)}
+                style={{
+                  padding: '6px 12px',
+                  borderRadius: 10,
+                  border: '1px solid rgba(239, 68, 68, 0.3)',
+                  background: showRefusedList ? '#ef4444' : 'var(--surface)',
+                  color: showRefusedList ? '#ffffff' : '#ef4444',
+                  fontSize: 12,
+                  fontWeight: 500,
+                  cursor: 'pointer',
+                  whiteSpace: 'nowrap',
+                  display: 'flex',
+                  alignItems: 'center',
+                  gap: 4
+                }}
+              >
+                <span>{showRefusedList ? 'Скрыть' : `Список (${refusedCards.length})`}</span>
+                {showRefusedList ? <ChevronUp size={14} /> : <ChevronDown size={14} />}
+              </button>
+            )}
+          </div>
+
+          {/* Expandable list of refused clients */}
+          {showRefusedList && refusedCards.length > 0 && (
+            <div style={{
+              display: 'flex',
+              flexDirection: 'column',
+              gap: 6,
+              maxHeight: 240,
+              overflowY: 'auto',
+              paddingTop: 6,
+              borderTop: '1px solid rgba(239, 68, 68, 0.15)'
+            }}>
+              {refusedCards.map(client => (
+                <div
+                  key={client.id}
+                  className="card-clickable"
+                  onClick={() => navigate(`/clients/${client.id}`)}
+                  style={{
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'space-between',
+                    padding: '8px 12px',
+                    background: 'var(--surface)',
+                    borderRadius: 10,
+                    border: '1px solid rgba(239, 68, 68, 0.2)',
+                    fontSize: 12.5
+                  }}
+                >
+                  <div style={{ display: 'flex', alignItems: 'center', gap: 8, overflow: 'hidden' }}>
+                    <XCircle size={14} color="#ef4444" />
+                    <span style={{ fontWeight: 600, color: 'var(--text)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                      {client.full_name}
+                    </span>
+                    {client.phone && (
+                      <span style={{ fontSize: 11, color: 'var(--text-secondary)' }}>
+                        {formatPhone(client.phone)}
+                      </span>
+                    )}
+                  </div>
+                  <span style={{ fontSize: 11, color: '#ef4444', fontWeight: 600, marginLeft: 8 }}>
+                    Профиль →
+                  </span>
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
       </div>
 
       {/* ── КАНБАН ДОСКА ВОРОНКИ (ВИДИМЫЕ ЭТАПЫ: ЛИДЫ, НА КОНТРОЛЕ, В РАБОТЕ) ── */}
@@ -1212,276 +1491,6 @@ export function PipelinePage({ initialSegment = 'all', scope = 'mine' }) {
             </div>
           );
         })}
-      </div>
-
-      {/* ── ПОЛЯ ДЛЯ ПЕРЕНОСА КАРТОЧЕК: "СДЕЛКА ЗАКРЫТА" И "ОТКАЗ / АРХИВ" ── */}
-      <div style={{
-        display: 'grid',
-        gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))',
-        gap: 12,
-        paddingTop: 4
-      }}>
-        {/* Drop Zone: Сделка закрыта */}
-        <div
-          onDragOver={(e) => {
-            e.preventDefault();
-            if (activeDropZone !== 'completed') setActiveDropZone('completed');
-          }}
-          onDragLeave={() => setActiveDropZone(null)}
-          onDrop={(e) => {
-            setActiveDropZone(null);
-            handleDrop(e, 'completed');
-          }}
-          style={{
-            border: activeDropZone === 'completed'
-              ? '2px solid #0f766e'
-              : '2px dashed rgba(15, 118, 110, 0.40)',
-            background: activeDropZone === 'completed'
-              ? 'rgba(15, 118, 110, 0.16)'
-              : 'rgba(15, 118, 110, 0.05)',
-            borderRadius: 18,
-            padding: '16px 20px',
-            display: 'flex',
-            flexDirection: 'column',
-            gap: 10,
-            transition: 'all 0.2s ease',
-            boxShadow: activeDropZone === 'completed' ? '0 0 16px rgba(15, 118, 110, 0.25)' : 'none',
-            cursor: 'default'
-          }}
-        >
-          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12 }}>
-            <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
-              <div style={{
-                width: 40, height: 40, borderRadius: 12,
-                background: 'rgba(15, 118, 110, 0.14)',
-                color: '#0f766e',
-                display: 'flex', alignItems: 'center', justifyContent: 'center',
-                flexShrink: 0
-              }}>
-                <CheckCircle2 size={22} />
-              </div>
-              <div>
-                <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                  <span className="font-oswald" style={{ fontSize: 14, fontWeight: 600, color: '#0f766e', letterSpacing: '0.03em' }}>
-                    СДЕЛКА ЗАКРЫТА
-                  </span>
-                  <span style={{
-                    fontSize: 11, fontWeight: 700,
-                    background: 'rgba(15, 118, 110, 0.15)',
-                    color: '#0f766e',
-                    borderRadius: 8, padding: '2px 8px'
-                  }}>
-                    {completedCards.length}
-                  </span>
-                </div>
-                <div style={{ fontSize: 11, color: 'var(--text-secondary)', marginTop: 2 }}>
-                  Перетащите карточку сюда для успешного закрытия сделки
-                </div>
-              </div>
-            </div>
-
-            {completedCards.length > 0 && (
-              <button
-                type="button"
-                onClick={() => setShowCompletedList(prev => !prev)}
-                style={{
-                  padding: '6px 12px',
-                  borderRadius: 10,
-                  border: '1px solid rgba(15, 118, 110, 0.3)',
-                  background: showCompletedList ? '#0f766e' : 'var(--surface)',
-                  color: showCompletedList ? '#ffffff' : '#0f766e',
-                  fontSize: 12,
-                  fontWeight: 500,
-                  cursor: 'pointer',
-                  whiteSpace: 'nowrap',
-                  display: 'flex',
-                  alignItems: 'center',
-                  gap: 4
-                }}
-              >
-                <span>{showCompletedList ? 'Скрыть' : `Список (${completedCards.length})`}</span>
-                {showCompletedList ? <ChevronUp size={14} /> : <ChevronDown size={14} />}
-              </button>
-            )}
-          </div>
-
-          {/* Expandable list of closed deal clients */}
-          {showCompletedList && completedCards.length > 0 && (
-            <div style={{
-              display: 'flex',
-              flexDirection: 'column',
-              gap: 6,
-              maxHeight: 240,
-              overflowY: 'auto',
-              paddingTop: 6,
-              borderTop: '1px solid rgba(15, 118, 110, 0.15)'
-            }}>
-              {completedCards.map(client => (
-                <div
-                  key={client.id}
-                  className="card-clickable"
-                  onClick={() => navigate(`/clients/${client.id}`)}
-                  style={{
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'space-between',
-                    padding: '8px 12px',
-                    background: 'var(--surface)',
-                    borderRadius: 10,
-                    border: '1px solid rgba(15, 118, 110, 0.2)',
-                    fontSize: 12.5
-                  }}
-                >
-                  <div style={{ display: 'flex', alignItems: 'center', gap: 8, overflow: 'hidden' }}>
-                    <CheckCircle2 size={14} color="#0f766e" />
-                    <span style={{ fontWeight: 600, color: 'var(--text)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
-                      {client.full_name}
-                    </span>
-                    {client.phone && (
-                      <span style={{ fontSize: 11, color: 'var(--text-secondary)' }}>
-                        {formatPhone(client.phone)}
-                      </span>
-                    )}
-                  </div>
-                  <span style={{ fontSize: 11, color: '#0f766e', fontWeight: 600, marginLeft: 8 }}>
-                    Профиль →
-                  </span>
-                </div>
-              ))}
-            </div>
-          )}
-        </div>
-
-        {/* Drop Zone: Отказ / Архив */}
-        <div
-          onDragOver={(e) => {
-            e.preventDefault();
-            if (activeDropZone !== 'refused') setActiveDropZone('refused');
-          }}
-          onDragLeave={() => setActiveDropZone(null)}
-          onDrop={(e) => {
-            setActiveDropZone(null);
-            handleDrop(e, 'refused');
-          }}
-          style={{
-            border: activeDropZone === 'refused'
-              ? '2px solid #ef4444'
-              : '2px dashed rgba(239, 68, 68, 0.40)',
-            background: activeDropZone === 'refused'
-              ? 'rgba(239, 68, 68, 0.12)'
-              : 'rgba(239, 68, 68, 0.04)',
-            borderRadius: 18,
-            padding: '16px 20px',
-            display: 'flex',
-            flexDirection: 'column',
-            gap: 10,
-            transition: 'all 0.2s ease',
-            boxShadow: activeDropZone === 'refused' ? '0 0 16px rgba(239, 68, 68, 0.25)' : 'none',
-            cursor: 'default'
-          }}
-        >
-          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12 }}>
-            <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
-              <div style={{
-                width: 40, height: 40, borderRadius: 12,
-                background: 'rgba(239, 68, 68, 0.12)',
-                color: '#ef4444',
-                display: 'flex', alignItems: 'center', justifyContent: 'center',
-                flexShrink: 0
-              }}>
-                <XCircle size={22} />
-              </div>
-              <div>
-                <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                  <span className="font-oswald" style={{ fontSize: 14, fontWeight: 600, color: '#ef4444', letterSpacing: '0.03em' }}>
-                    ОТКАЗ / АРХИВ
-                  </span>
-                  <span style={{
-                    fontSize: 11, fontWeight: 700,
-                    background: 'rgba(239, 68, 68, 0.15)',
-                    color: '#ef4444',
-                    borderRadius: 8, padding: '2px 8px'
-                  }}>
-                    {refusedCards.length}
-                  </span>
-                </div>
-                <div style={{ fontSize: 11, color: 'var(--text-secondary)', marginTop: 2 }}>
-                  Перетащите карточку сюда в случае отказа клиента
-                </div>
-              </div>
-            </div>
-
-            {refusedCards.length > 0 && (
-              <button
-                type="button"
-                onClick={() => setShowRefusedList(prev => !prev)}
-                style={{
-                  padding: '6px 12px',
-                  borderRadius: 10,
-                  border: '1px solid rgba(239, 68, 68, 0.3)',
-                  background: showRefusedList ? '#ef4444' : 'var(--surface)',
-                  color: showRefusedList ? '#ffffff' : '#ef4444',
-                  fontSize: 12,
-                  fontWeight: 500,
-                  cursor: 'pointer',
-                  whiteSpace: 'nowrap',
-                  display: 'flex',
-                  alignItems: 'center',
-                  gap: 4
-                }}
-              >
-                <span>{showRefusedList ? 'Скрыть' : `Список (${refusedCards.length})`}</span>
-                {showRefusedList ? <ChevronUp size={14} /> : <ChevronDown size={14} />}
-              </button>
-            )}
-          </div>
-
-          {/* Expandable list of refused clients */}
-          {showRefusedList && refusedCards.length > 0 && (
-            <div style={{
-              display: 'flex',
-              flexDirection: 'column',
-              gap: 6,
-              maxHeight: 240,
-              overflowY: 'auto',
-              paddingTop: 6,
-              borderTop: '1px solid rgba(239, 68, 68, 0.15)'
-            }}>
-              {refusedCards.map(client => (
-                <div
-                  key={client.id}
-                  className="card-clickable"
-                  onClick={() => navigate(`/clients/${client.id}`)}
-                  style={{
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'space-between',
-                    padding: '8px 12px',
-                    background: 'var(--surface)',
-                    borderRadius: 10,
-                    border: '1px solid rgba(239, 68, 68, 0.2)',
-                    fontSize: 12.5
-                  }}
-                >
-                  <div style={{ display: 'flex', alignItems: 'center', gap: 8, overflow: 'hidden' }}>
-                    <XCircle size={14} color="#ef4444" />
-                    <span style={{ fontWeight: 600, color: 'var(--text)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
-                      {client.full_name}
-                    </span>
-                    {client.phone && (
-                      <span style={{ fontSize: 11, color: 'var(--text-secondary)' }}>
-                        {formatPhone(client.phone)}
-                      </span>
-                    )}
-                  </div>
-                  <span style={{ fontSize: 11, color: '#ef4444', fontWeight: 600, marginLeft: 8 }}>
-                    Профиль →
-                  </span>
-                </div>
-              ))}
-            </div>
-          )}
-        </div>
       </div>
 
       {/* ── МОДАЛЬНОЕ ОКНО БЫСТРОГО ДОБАВЛЕНИЯ ВСТРЕЧИ / ЗВОНКА / КОММЕНТАРИЯ ── */}
