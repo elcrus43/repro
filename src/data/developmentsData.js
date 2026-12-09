@@ -2099,8 +2099,9 @@ export const DEFAULT_DEVELOPMENTS = [
     "wall_material": "Монолит-кирпич",
     "images": [
       "https://altai-stroi.org/upload/iblock/d03/ce1q0yk45y5sxgdea6v2mbypcjq2qkbo.jpg",
-      "https://altai-stroi.org/upload/iblock/c7b/6zfil22f37crs9d0p4mvog1j253xnolj.jpg",
-      "https://altai-stroi.org/upload/iblock/115/2dpk73u5kqm063pstvqi9n1y62ek32l1.jpg"
+      "https://altai-stroi.org/upload/iblock/b35/ciijf6hxvunmqjjizuxa2in0ay7299e9.jpg",
+      "https://altai-stroi.org/upload/iblock/70c/xb33j629am0jmbwhq35hspowc0mhdrmd.jpg",
+      "https://altai-stroi.org/upload/iblock/8da/vl4ek5p6a0phg2u61vl2d2hfa95p0cfn.jpg"
     ],
     "description": "Жилой комплекс переменной этажности с подземным паркингом и закрытой территорией в ближнем центре. Первый этап готовится к вводу.",
     "features": [
@@ -2144,8 +2145,8 @@ export const DEFAULT_DEVELOPMENTS = [
     ],
     "domrf_url": "https://xn--80az8a.xn--d1aqf.xn--p1ai/сервисы/каталог-новостроек",
     "avito_url": "https://www.avito.ru/kirovskaya_oblast_kirov/kvartiry?q=ЖК+Династия+Киров",
-    "builder_url": "https://altai-stroi.org/",
-    "contact_phone": "+7 (8332) 77-88-99"
+    "builder_url": "https://altai-stroi.org/zhilye-kompleksy/khlebozavodskoj-30/",
+    "contact_phone": "+7 (8332) 78-38-36"
   },
   {
     "id": "zhk-oniks",
@@ -2156,9 +2157,9 @@ export const DEFAULT_DEVELOPMENTS = [
     "address": "г. Киров, ул. Гороховская, 85, 87",
     "lat": 58.57883,
     "lng": 49.64366,
-    "price_from": 4900000,
-    "price_to": 11500000,
-    "price_sqm_from": 118000,
+    "price_from": 5485320,
+    "price_to": 10934450,
+    "price_sqm_from": 134000,
     "completion_date": "I кв. 2028",
     "completion_year": 2028,
     "is_completed": false,
@@ -2167,41 +2168,49 @@ export const DEFAULT_DEVELOPMENTS = [
       "rough",
       "white_box"
     ],
-    "floors": "14-17 этажей",
+    "floors": "14-15 этажей",
     "wall_material": "Монолит-кирпич",
     "images": [
       "https://altai-stroi.org/upload/iblock/c7b/6zfil22f37crs9d0p4mvog1j253xnolj.jpg",
-      "https://altai-stroi.org/upload/iblock/d03/ce1q0yk45y5sxgdea6v2mbypcjq2qkbo.jpg",
-      "https://altai-stroi.org/upload/iblock/115/2dpk73u5kqm063pstvqi9n1y62ek32l1.jpg"
+      "https://altai-stroi.org/upload/iblock/66c/ixlq5yrjlp8wbxtjsknuylvdll8ucqqb.jpg",
+      "https://altai-stroi.org/upload/iblock/ed0/trve47kna4zx9tt063dq4g4npcbntqel.jpg"
     ],
-    "description": "Современный многоквартирный комплекс на улице Гороховской с удобным выездом в центр и к ж/д вокзалу.",
+    "description": "Современный двухсекционный комплекс комфорт-класса на улице Гороховской с подземным паркингом и кладовыми.",
     "features": [
       "Удобная локация",
       "Монолит-кирпич",
-      "Рациональные планировки"
+      "Подземный паркинг"
     ],
     "apartments": [
       {
         "type": "1k",
         "name": "1-комнатная",
-        "area": "36.0 - 44.0 м²",
-        "price_from": 4900000,
-        "price_sqm": 128000,
-        "count": 12
+        "area": "33.86 - 45.05 м²",
+        "price_from": 5485320,
+        "price_sqm": 154000,
+        "count": 69
       },
       {
         "type": "2k",
         "name": "2-комнатная",
-        "area": "54.0 - 65.0 м²",
-        "price_from": 6800000,
-        "price_sqm": 118000,
-        "count": 14
+        "area": "54.74 - 61.48 м²",
+        "price_from": 7608860,
+        "price_sqm": 136000,
+        "count": 49
+      },
+      {
+        "type": "3k",
+        "name": "3-комнатная",
+        "area": "75.41 м²",
+        "price_from": 10104940,
+        "price_sqm": 134000,
+        "count": 12
       }
     ],
     "domrf_url": "https://xn--80az8a.xn--d1aqf.xn--p1ai/сервисы/каталог-новостроек",
     "avito_url": "https://www.avito.ru/kirovskaya_oblast_kirov/kvartiry?q=ЖК+Оникс+Киров",
-    "builder_url": "https://altai-stroi.org/",
-    "contact_phone": "+7 (8332) 77-88-99"
+    "builder_url": "https://altai-stroi.org/zhilye-kompleksy/gorohovskaja_85/",
+    "contact_phone": "+7 (8332) 78-38-36"
   },
   {
     "id": "zhk-erdyakova-9",
@@ -2227,8 +2236,8 @@ export const DEFAULT_DEVELOPMENTS = [
     "wall_material": "Кирпич, монолит",
     "images": [
       "https://altai-stroi.org/upload/iblock/115/2dpk73u5kqm063pstvqi9n1y62ek32l1.jpg",
-      "https://altai-stroi.org/upload/iblock/c7b/6zfil22f37crs9d0p4mvog1j253xnolj.jpg",
-      "https://altai-stroi.org/upload/iblock/d03/ce1q0yk45y5sxgdea6v2mbypcjq2qkbo.jpg"
+      "https://altai-stroi.org/upload/iblock/342/xw488cc2rib6jj44r7poz60bj4wkmzky.jpg",
+      "https://altai-stroi.org/upload/iblock/895/0dw7gnirdcdqchm2kjk0ba8i649nwm5h.jpg"
     ],
     "description": "Новый жилой дом от застройщика СМТ (ГК Алтай-Строй) с выбором квартир в чистовой и черновой отделке, рассрочкой и ипотечными программами.",
     "features": [
@@ -2322,7 +2331,7 @@ const STORAGE_KEY = 'reacrm_custom_developments';
 const REMOTE_CACHE_KEY = 'reacrm_developments_remote_cache';
 const REMOTE_META_KEY = 'reacrm_developments_sync_meta';
 
-const CATALOG_VERSION = '2026-12-08-v1';
+const CATALOG_VERSION = '2026-12-09-v1';
 
 function mergeDevelopmentsLists(baseList, customList) {
   const map = new Map();
