@@ -98,14 +98,24 @@ export function extractGoogleContactSummary(person) {
 /**
  * Определяет, связана ли ошибка Google API с нехваткой прав (scope contacts).
  */
-function isInsufficientScopeError(status, errBody) {
+function isApiDisabledError(status, errBody) {
   if (status !== 403) return false;
+  const msg = String(errBody?.error?.message || '').toLowerCase();
+  const reason = String(errBody?.error?.details?.[0]?.reason || '').toLowerCase();
+  return (
+    reason === 'service_disabled' ||
+    msg.includes('has not been used in project') ||
+    msg.includes('is disabled')
+  );
+}
+
+function isInsufficientScopeError(status, errBody) {
+  if (status !== 403 || isApiDisabledError(status, errBody)) return false;
   const msg = String(errBody?.error?.message || '').toLowerCase();
   const reason = String(errBody?.error?.details?.[0]?.reason || '').toLowerCase();
   const statusStr = String(errBody?.error?.status || '').toLowerCase();
   return (
     msg.includes('insufficient') ||
-    msg.includes('permission') ||
     msg.includes('scope') ||
     reason.includes('insufficient') ||
     statusStr === 'permission_denied'
@@ -157,6 +167,14 @@ export async function searchGoogleContactByPhone(phone, { signal } = {}) {
 
     if (!res.ok) {
       const errBody = await res.json().catch(() => ({}));
+      if (isApiDisabledError(res.status, errBody)) {
+        return {
+          status: 'error',
+          found: false,
+          contact: null,
+          error: 'Включите Google People API в Google Cloud Console',
+        };
+      }
       if (isInsufficientScopeError(res.status, errBody)) {
         return {
           status: 'insufficient_scope',
