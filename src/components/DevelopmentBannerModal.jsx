@@ -16,7 +16,7 @@ import {
 } from 'lucide-react';
 import { formatNumber, formatPhone } from '../utils/format';
 import { useApp } from '../context/AppContext';
-import { buildApiUrl } from '../lib/apiConfig';
+import { buildApiUrl, FALLBACK_API_ORIGIN, isCapacitorApp } from '../lib/apiConfig';
 import {
   shareBannerToSocial,
   triggerDownload,
@@ -627,9 +627,26 @@ export function DevelopmentBannerModal({
     setOpenSections((prev) => ({ ...prev, [key]: !prev[key] }));
   };
 
-  /* ---- Safe Image Loader with Proxy Fallback ---- */
-  const loadImageSafe = useCallback(async (src) => {
-    if (!src) return null;
+  const objectUrlsRef = useRef([]);
+  const taintedRolesRef = useRef({ plan: false, photo: false });
+
+  useEffect(() => {
+    return () => {
+      objectUrlsRef.current.forEach((url) => {
+        try {
+          URL.revokeObjectURL(url);
+        } catch {
+          // ignore
+        }
+      });
+      objectUrlsRef.current = [];
+    };
+  }, []);
+
+  /* ---- Safe Image Loader with CORS Fetch & Proxy Fallback ---- */
+  const loadImageSafe = useCallback(async (rawSrc) => {
+    if (!rawSrc) return null;
+    const src = rawSrc.startsWith('//') ? `https:${rawSrc}` : rawSrc;
     if (imageCacheRef.current.has(src)) return imageCacheRef.current.get(src);
 
     const loadDirect = (url, withCors = true) => {
@@ -644,30 +661,79 @@ export function DevelopmentBannerModal({
       });
     };
 
-    // 1. Direct anonymous load
-    try {
-      const img = await loadDirect(src, true);
-      imageCacheRef.current.set(src, img);
-      return img;
-    } catch {
-      // ignore
-    }
+    const isRemote = src.startsWith('http://') || src.startsWith('https://');
 
-    // 2. Proxied load for remote images
-    if (src.startsWith('http://') || src.startsWith('https://')) {
+    // Local / data / blob URLs never taint same-origin canvas
+    if (!isRemote) {
       try {
-        const proxyUrl = buildApiUrl(`/api/image-proxy?url=${encodeURIComponent(src)}`);
-        const img = await loadDirect(proxyUrl, true);
+        const img = await loadDirect(src, false);
         imageCacheRef.current.set(src, img);
         return img;
       } catch {
-        // ignore
+        return null;
       }
     }
 
-    // 3. Fallback direct without crossOrigin
+    const loadViaCorsFetch = async (targetUrl) => {
+      if (typeof fetch !== 'function' || typeof URL?.createObjectURL !== 'function') {
+        return loadDirect(targetUrl, true);
+      }
+      const res = await fetch(targetUrl, { mode: 'cors' });
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      const blob = await res.blob();
+      if (!blob || blob.size === 0) throw new Error('Empty image blob');
+      if (blob.type && !blob.type.startsWith('image/') && blob.type !== 'application/octet-stream') {
+        throw new Error(`Unsupported MIME type: ${blob.type}`);
+      }
+      const objectUrl = URL.createObjectURL(blob);
+      objectUrlsRef.current.push(objectUrl);
+      try {
+        return await loadDirect(objectUrl, false);
+      } catch (err) {
+        try { URL.revokeObjectURL(objectUrl); } catch { /* ignore */ }
+        throw err;
+      }
+    };
+
+    // 1. Direct CORS fetch (bypasses non-CORS <img> thumbnail cache)
+    try {
+      const img = await loadViaCorsFetch(src);
+      imageCacheRef.current.set(src, img);
+      return img;
+    } catch {
+      // ignore and try proxy
+    }
+
+    // 2. Proxied load for remote images
+    const proxyEndpoint = `/api/image-proxy?url=${encodeURIComponent(src)}`;
+    const proxyCandidates = [buildApiUrl(proxyEndpoint)];
+    if (isCapacitorApp()) {
+      const fallbackUrl = buildApiUrl(proxyEndpoint, FALLBACK_API_ORIGIN);
+      if (!proxyCandidates.includes(fallbackUrl)) {
+        proxyCandidates.push(fallbackUrl);
+      }
+    }
+
+    for (const proxyUrl of proxyCandidates) {
+      try {
+        const img = await loadViaCorsFetch(proxyUrl);
+        imageCacheRef.current.set(src, img);
+        return img;
+      } catch {
+        try {
+          const img = await loadDirect(proxyUrl, true);
+          imageCacheRef.current.set(src, img);
+          return img;
+        } catch {
+          // try next candidate
+        }
+      }
+    }
+
+    // 3. Fallback direct without crossOrigin (preview only - taints canvas)
     try {
       const img = await loadDirect(src, false);
+      img.__isTainted = true;
       imageCacheRef.current.set(src, img);
       return img;
     } catch {
@@ -712,6 +778,11 @@ export function DevelopmentBannerModal({
       const validGridImages = loadedGrid.filter(Boolean);
 
       if (!isMountedRef.current) return;
+
+      taintedRolesRef.current = {
+        plan: Boolean(loadedPlan?.__isTainted),
+        photo: Boolean(loadedFacade?.__isTainted || validGridImages.some((img) => img?.__isTainted)),
+      };
 
       let cleanPlan = null;
       if (loadedPlan) {
@@ -1213,6 +1284,17 @@ export function DevelopmentBannerModal({
   /* ================================================================
      EXPORT & SHARE ACTIONS
      ================================================================ */
+  const getCanvasExportErrorMessage = () => {
+    const { plan, photo } = taintedRolesRef.current;
+    if (plan && photo) {
+      return 'Не удалось экспортировать изображение из-за ограничений безопасности браузера на внешние фото ЖК и планировку. Загрузите фото и чертеж с вашего устройства через кнопки «Добавить фото с устройства» и «Заменить чертеж».';
+    }
+    if (photo && !plan) {
+      return 'Не удалось экспортировать изображение из-за ограничений безопасности браузера на внешнее фото ЖК. Загрузите фото с вашего устройства через кнопку «Добавить фото с устройства» или выберите режим «Только план».';
+    }
+    return 'Не удалось экспортировать изображение из-за ограничений безопасности браузера на внешний файл. Загрузите файл планировки с вашего устройства через кнопку «Загрузить свой чертеж».';
+  };
+
   const handleDownload = () => {
     const canvas = canvasRef.current;
     if (!canvas) return;
@@ -1222,7 +1304,7 @@ export function DevelopmentBannerModal({
       triggerDownload(url, `banner_${safeTitle}_${format}.png`);
     } catch (err) {
       console.warn('Canvas export tainted or failed:', err);
-      alert('Не удалось экспортировать изображение из-за ограничений безопасности браузера на внешний файл. Загрузите файл планировки с вашего устройства через кнопку «Загрузить свой чертеж».');
+      alert(getCanvasExportErrorMessage());
     }
   };
 

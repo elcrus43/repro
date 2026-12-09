@@ -66,14 +66,26 @@ export default async function handler(req, res) {
     const controller = new AbortController();
     const timeout = setTimeout(() => controller.abort(), 12000);
 
-    const upstream = await fetch(parsed.toString(), {
-      signal: controller.signal,
-      headers: {
+    const fetchUpstream = (includeReferer = true) => {
+      const headers = {
         'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36',
         'Accept': 'image/avif,image/webp,image/apng,image/svg+xml,image/*,*/*;q=0.8',
-        'Referer': `${parsed.protocol}//${parsed.hostname}/`,
-      },
-    });
+        'Accept-Language': 'ru-RU,ru;q=0.9,en-US;q=0.8,en;q=0.7',
+        'Cache-Control': 'no-cache',
+      };
+      if (includeReferer) {
+        headers.Referer = `${parsed.protocol}//${parsed.hostname}/`;
+      }
+      return fetch(parsed.toString(), {
+        signal: controller.signal,
+        headers,
+      });
+    };
+
+    let upstream = await fetchUpstream(true);
+    if (upstream.status === 403 || upstream.status === 406) {
+      upstream = await fetchUpstream(false);
+    }
 
     clearTimeout(timeout);
 
@@ -84,6 +96,11 @@ export default async function handler(req, res) {
     }
 
     const contentType = upstream.headers.get('content-type') || 'image/jpeg';
+    if (contentType.toLowerCase().includes('text/html')) {
+      return res.status(502).json({
+        error: 'Upstream returned HTML instead of an image',
+      });
+    }
     const buffer = Buffer.from(await upstream.arrayBuffer());
 
     res.setHeader('Content-Type', contentType);
