@@ -521,12 +521,13 @@ export function PipelinePage({ initialSegment = 'all', scope = 'mine' }) {
       {/* ── ПОЛЯ ДЛЯ ПЕРЕНОСА КАРТОЧЕК: "СДЕЛКА ЗАКРЫТА" И "ОТКАЗ / АРХИВ" ── */}
       <div style={{
         display: 'grid',
-        gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))',
-        gap: 12,
+        gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))',
+        gap: 8,
         paddingBottom: 6
       }}>
         {/* Drop Zone: Сделка закрыта */}
         <div
+          title="Перетащите карточку сюда для успешного закрытия сделки"
           onDragOver={(e) => {
             e.preventDefault();
             if (activeDropZone !== 'completed') setActiveDropZone('completed');
@@ -539,49 +540,42 @@ export function PipelinePage({ initialSegment = 'all', scope = 'mine' }) {
           style={{
             border: activeDropZone === 'completed'
               ? '2px solid #0f766e'
-              : '2px dashed rgba(15, 118, 110, 0.40)',
+              : '1.5px dashed rgba(15, 118, 110, 0.40)',
             background: activeDropZone === 'completed'
               ? 'rgba(15, 118, 110, 0.16)'
               : 'rgba(15, 118, 110, 0.05)',
-            borderRadius: 16,
-            padding: '12px 16px',
+            borderRadius: 12,
+            padding: '7px 12px',
             display: 'flex',
             flexDirection: 'column',
-            gap: 10,
+            gap: 8,
             transition: 'all 0.2s ease',
-            boxShadow: activeDropZone === 'completed' ? '0 0 16px rgba(15, 118, 110, 0.25)' : 'none',
+            boxShadow: activeDropZone === 'completed' ? '0 0 14px rgba(15, 118, 110, 0.25)' : 'none',
             cursor: 'default'
           }}
         >
-          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12 }}>
-            <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
+          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 8, minWidth: 0 }}>
               <div style={{
-                width: 36, height: 36, borderRadius: 10,
+                width: 26, height: 26, borderRadius: 8,
                 background: 'rgba(15, 118, 110, 0.14)',
                 color: '#0f766e',
                 display: 'flex', alignItems: 'center', justifyContent: 'center',
                 flexShrink: 0
               }}>
-                <CheckCircle2 size={20} />
+                <CheckCircle2 size={15} />
               </div>
-              <div>
-                <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                  <span className="font-oswald" style={{ fontSize: 14, fontWeight: 600, color: '#0f766e', letterSpacing: '0.03em' }}>
-                    СДЕЛКА ЗАКРЫТА
-                  </span>
-                  <span style={{
-                    fontSize: 11, fontWeight: 700,
-                    background: 'rgba(15, 118, 110, 0.15)',
-                    color: '#0f766e',
-                    borderRadius: 8, padding: '2px 8px'
-                  }}>
-                    {completedCards.length}
-                  </span>
-                </div>
-                <div style={{ fontSize: 11, color: 'var(--text-secondary)', marginTop: 2 }}>
-                  Перетащите карточку сюда для успешного закрытия сделки
-                </div>
-              </div>
+              <span className="font-oswald" style={{ fontSize: 12.5, fontWeight: 600, color: '#0f766e', letterSpacing: '0.03em', whiteSpace: 'nowrap' }}>
+                СДЕЛКА ЗАКРЫТА
+              </span>
+              <span style={{
+                fontSize: 11, fontWeight: 700,
+                background: 'rgba(15, 118, 110, 0.15)',
+                color: '#0f766e',
+                borderRadius: 7, padding: '1px 7px'
+              }}>
+                {completedCards.length}
+              </span>
             </div>
 
             {completedCards.length > 0 && (
@@ -589,22 +583,22 @@ export function PipelinePage({ initialSegment = 'all', scope = 'mine' }) {
                 type="button"
                 onClick={() => setShowCompletedList(prev => !prev)}
                 style={{
-                  padding: '6px 12px',
-                  borderRadius: 10,
+                  padding: '4px 9px',
+                  borderRadius: 8,
                   border: '1px solid rgba(15, 118, 110, 0.3)',
                   background: showCompletedList ? '#0f766e' : 'var(--surface)',
                   color: showCompletedList ? '#ffffff' : '#0f766e',
-                  fontSize: 12,
-                  fontWeight: 500,
+                  fontSize: 11,
+                  fontWeight: 600,
                   cursor: 'pointer',
                   whiteSpace: 'nowrap',
                   display: 'flex',
                   alignItems: 'center',
-                  gap: 4
+                  gap: 3
                 }}
               >
                 <span>{showCompletedList ? 'Скрыть' : `Список (${completedCards.length})`}</span>
-                {showCompletedList ? <ChevronUp size={14} /> : <ChevronDown size={14} />}
+                {showCompletedList ? <ChevronUp size={13} /> : <ChevronDown size={13} />}
               </button>
             )}
           </div>
@@ -658,6 +652,7 @@ export function PipelinePage({ initialSegment = 'all', scope = 'mine' }) {
 
         {/* Drop Zone: Отказ / Архив */}
         <div
+          title="Перетащите карточку сюда в случае отказа клиента"
           onDragOver={(e) => {
             e.preventDefault();
             if (activeDropZone !== 'refused') setActiveDropZone('refused');
@@ -670,49 +665,42 @@ export function PipelinePage({ initialSegment = 'all', scope = 'mine' }) {
           style={{
             border: activeDropZone === 'refused'
               ? '2px solid #ef4444'
-              : '2px dashed rgba(239, 68, 68, 0.40)',
+              : '1.5px dashed rgba(239, 68, 68, 0.40)',
             background: activeDropZone === 'refused'
               ? 'rgba(239, 68, 68, 0.12)'
               : 'rgba(239, 68, 68, 0.04)',
-            borderRadius: 16,
-            padding: '12px 16px',
+            borderRadius: 12,
+            padding: '7px 12px',
             display: 'flex',
             flexDirection: 'column',
-            gap: 10,
+            gap: 8,
             transition: 'all 0.2s ease',
-            boxShadow: activeDropZone === 'refused' ? '0 0 16px rgba(239, 68, 68, 0.25)' : 'none',
+            boxShadow: activeDropZone === 'refused' ? '0 0 14px rgba(239, 68, 68, 0.25)' : 'none',
             cursor: 'default'
           }}
         >
-          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12 }}>
-            <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
+          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 8, minWidth: 0 }}>
               <div style={{
-                width: 36, height: 36, borderRadius: 10,
+                width: 26, height: 26, borderRadius: 8,
                 background: 'rgba(239, 68, 68, 0.12)',
                 color: '#ef4444',
                 display: 'flex', alignItems: 'center', justifyContent: 'center',
                 flexShrink: 0
               }}>
-                <XCircle size={20} />
+                <XCircle size={15} />
               </div>
-              <div>
-                <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                  <span className="font-oswald" style={{ fontSize: 14, fontWeight: 600, color: '#ef4444', letterSpacing: '0.03em' }}>
-                    ОТКАЗ / АРХИВ
-                  </span>
-                  <span style={{
-                    fontSize: 11, fontWeight: 700,
-                    background: 'rgba(239, 68, 68, 0.15)',
-                    color: '#ef4444',
-                    borderRadius: 8, padding: '2px 8px'
-                  }}>
-                    {refusedCards.length}
-                  </span>
-                </div>
-                <div style={{ fontSize: 11, color: 'var(--text-secondary)', marginTop: 2 }}>
-                  Перетащите карточку сюда в случае отказа клиента
-                </div>
-              </div>
+              <span className="font-oswald" style={{ fontSize: 12.5, fontWeight: 600, color: '#ef4444', letterSpacing: '0.03em', whiteSpace: 'nowrap' }}>
+                ОТКАЗ / АРХИВ
+              </span>
+              <span style={{
+                fontSize: 11, fontWeight: 700,
+                background: 'rgba(239, 68, 68, 0.15)',
+                color: '#ef4444',
+                borderRadius: 7, padding: '1px 7px'
+              }}>
+                {refusedCards.length}
+              </span>
             </div>
 
             {refusedCards.length > 0 && (
@@ -720,22 +708,22 @@ export function PipelinePage({ initialSegment = 'all', scope = 'mine' }) {
                 type="button"
                 onClick={() => setShowRefusedList(prev => !prev)}
                 style={{
-                  padding: '6px 12px',
-                  borderRadius: 10,
+                  padding: '4px 9px',
+                  borderRadius: 8,
                   border: '1px solid rgba(239, 68, 68, 0.3)',
                   background: showRefusedList ? '#ef4444' : 'var(--surface)',
                   color: showRefusedList ? '#ffffff' : '#ef4444',
-                  fontSize: 12,
-                  fontWeight: 500,
+                  fontSize: 11,
+                  fontWeight: 600,
                   cursor: 'pointer',
                   whiteSpace: 'nowrap',
                   display: 'flex',
                   alignItems: 'center',
-                  gap: 4
+                  gap: 3
                 }}
               >
                 <span>{showRefusedList ? 'Скрыть' : `Список (${refusedCards.length})`}</span>
-                {showRefusedList ? <ChevronUp size={14} /> : <ChevronDown size={14} />}
+                {showRefusedList ? <ChevronUp size={13} /> : <ChevronDown size={13} />}
               </button>
             )}
           </div>
