@@ -20,6 +20,15 @@ import {
 
 const PEOPLE_API_BASE = 'https://people.googleapis.com/v1';
 const SEARCH_READ_MASK = 'names,phoneNumbers,emailAddresses,organizations,biographies';
+const CONTACTS_CACHE_TTL_MS = 5 * 60 * 1000;
+
+let cachedConnections = null;
+let cachedConnectionsAt = 0;
+
+export function clearGoogleContactsCache() {
+  cachedConnections = null;
+  cachedConnectionsAt = 0;
+}
 
 /**
  * Нормализует номер телефона для поиска и сравнения с Google Контактами.
@@ -155,55 +164,67 @@ export async function searchGoogleContactByPhone(phone, { signal } = {}) {
     };
   }
 
-  const query = last10 || digits;
-  const url = `${PEOPLE_API_BASE}/people:searchContacts?query=${encodeURIComponent(query)}&readMask=${SEARCH_READ_MASK}&pageSize=10`;
-
   try {
-    const res = await fetch(url, {
-      method: 'GET',
-      headers: { Authorization: `Bearer ${token}` },
-      signal,
-    });
+    // 1. Используем кэш списка контактов (если загружен недавно), чтобы не зависеть от токенизации searchContacts
+    const now = Date.now();
+    if (!cachedConnections || now - cachedConnectionsAt > CONTACTS_CACHE_TTL_MS) {
+      const loaded = [];
+      let pageToken = '';
+      for (let page = 0; page < 10; page++) {
+        const listUrl = `${PEOPLE_API_BASE}/people/me/connections?personFields=${SEARCH_READ_MASK}&pageSize=1000${pageToken ? `&pageToken=${encodeURIComponent(pageToken)}` : ''}`;
+        const listRes = await fetch(listUrl, {
+          method: 'GET',
+          headers: { Authorization: `Bearer ${token}` },
+          signal,
+        });
 
-    if (!res.ok) {
-      const errBody = await res.json().catch(() => ({}));
-      if (isApiDisabledError(res.status, errBody)) {
-        return {
-          status: 'error',
-          found: false,
-          contact: null,
-          error: 'Включите Google People API в Google Cloud Console',
-        };
+        if (!listRes.ok) {
+          const errBody = await listRes.json().catch(() => ({}));
+          if (isApiDisabledError(listRes.status, errBody)) {
+            return {
+              status: 'error',
+              found: false,
+              contact: null,
+              error: 'Включите Google People API в Google Cloud Console',
+            };
+          }
+          if (isInsufficientScopeError(listRes.status, errBody)) {
+            return {
+              status: 'insufficient_scope',
+              found: false,
+              contact: null,
+              error: 'Нет доступа к Google Контактам - переподключите Google в Профиле',
+            };
+          }
+          if (listRes.status === 401) {
+            return {
+              status: 'not_connected',
+              found: false,
+              contact: null,
+              error: 'Токен Google истёк - переподключите аккаунт в Профиле',
+            };
+          }
+          return {
+            status: 'error',
+            found: false,
+            contact: null,
+            error: errBody?.error?.message || `HTTP ${listRes.status}`,
+          };
+        }
+
+        const listData = await listRes.json();
+        if (Array.isArray(listData?.connections)) {
+          loaded.push(...listData.connections);
+        }
+        pageToken = listData?.nextPageToken || '';
+        if (!pageToken) break;
       }
-      if (isInsufficientScopeError(res.status, errBody)) {
-        return {
-          status: 'insufficient_scope',
-          found: false,
-          contact: null,
-          error: 'Нет доступа к Google Контактам - переподключите Google в Профиле',
-        };
-      }
-      if (res.status === 401) {
-        return {
-          status: 'not_connected',
-          found: false,
-          contact: null,
-          error: 'Токен Google истёк - переподключите аккаунт в Профиле',
-        };
-      }
-      return {
-        status: 'error',
-        found: false,
-        contact: null,
-        error: errBody?.error?.message || `HTTP ${res.status}`,
-      };
+
+      cachedConnections = loaded;
+      cachedConnectionsAt = Date.now();
     }
 
-    const data = await res.json();
-    const results = Array.isArray(data?.results) ? data.results : [];
-
-    for (const item of results) {
-      const person = item?.person;
+    for (const person of cachedConnections) {
       const personPhones = Array.isArray(person?.phoneNumbers) ? person.phoneNumbers : [];
       if (personPhones.some(p => phonesMatch(p.value, digits))) {
         return {
@@ -211,6 +232,31 @@ export async function searchGoogleContactByPhone(phone, { signal } = {}) {
           found: true,
           contact: extractGoogleContactSummary(person),
         };
+      }
+    }
+
+    // 2. Дополнительный резерв через searchContacts (если контактов > 10 000 или контакт в otherContacts)
+    const query = last10 || digits;
+    const url = `${PEOPLE_API_BASE}/people:searchContacts?query=${encodeURIComponent(query)}&readMask=${SEARCH_READ_MASK}&pageSize=10`;
+    const res = await fetch(url, {
+      method: 'GET',
+      headers: { Authorization: `Bearer ${token}` },
+      signal,
+    });
+
+    if (res.ok) {
+      const data = await res.json();
+      const results = Array.isArray(data?.results) ? data.results : [];
+      for (const item of results) {
+        const person = item?.person;
+        const personPhones = Array.isArray(person?.phoneNumbers) ? person.phoneNumbers : [];
+        if (personPhones.some(p => phonesMatch(p.value, digits))) {
+          return {
+            status: 'found',
+            found: true,
+            contact: extractGoogleContactSummary(person),
+          };
+        }
       }
     }
 
@@ -339,6 +385,9 @@ export async function createGoogleContact(client, { checkDuplicate = true } = {}
   }
 
   const createdPerson = await res.json();
+  if (Array.isArray(cachedConnections)) {
+    cachedConnections = [createdPerson, ...cachedConnections];
+  }
   return {
     created: true,
     alreadyExists: false,

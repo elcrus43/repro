@@ -6,6 +6,7 @@ import {
   buildGoogleContactPayload,
   searchGoogleContactByPhone,
   createGoogleContact,
+  clearGoogleContactsCache,
 } from './googleContacts';
 
 vi.mock('./googleCalendar', () => ({
@@ -19,6 +20,7 @@ describe('googleContacts', () => {
 
   beforeEach(() => {
     vi.clearAllMocks();
+    clearGoogleContactsCache();
   });
 
   afterEach(() => {
@@ -80,17 +82,15 @@ describe('googleContacts', () => {
     expect(res).toEqual({ status: 'too_short', found: false, contact: null });
   });
 
-  it('searches Google Contacts and returns matched contact', async () => {
+  it('finds contact in connections regardless of Google phone formatting', async () => {
     global.fetch = vi.fn().mockResolvedValue({
       ok: true,
       json: async () => ({
-        results: [
+        connections: [
           {
-            person: {
-              resourceName: 'people/c999',
-              names: [{ displayName: 'Алексей Смирнов' }],
-              phoneNumbers: [{ value: '+7 909 130-40-90' }],
-            },
+            resourceName: 'people/c999',
+            names: [{ displayName: 'Алексей Смирнов' }],
+            phoneNumbers: [{ value: '8 (909) 130-40-90' }],
           },
         ],
       }),
@@ -101,7 +101,7 @@ describe('googleContacts', () => {
     expect(res.found).toBe(true);
     expect(res.contact.name).toBe('Алексей Смирнов');
     expect(global.fetch).toHaveBeenCalledTimes(1);
-    expect(global.fetch.mock.calls[0][0]).toContain('query=9091304090');
+    expect(global.fetch.mock.calls[0][0]).toContain('/people/me/connections');
   });
 
   it('returns insufficient_scope when Google returns 403 permission error', async () => {
@@ -121,9 +121,13 @@ describe('googleContacts', () => {
     expect(res.found).toBe(false);
   });
 
-  it('creates Google contact when not found in search', async () => {
+  it('creates Google contact when not found in connections or searchContacts', async () => {
     global.fetch = vi
       .fn()
+      .mockResolvedValueOnce({
+        ok: true,
+        json: async () => ({ connections: [] }),
+      })
       .mockResolvedValueOnce({
         ok: true,
         json: async () => ({ results: [] }),
@@ -145,20 +149,18 @@ describe('googleContacts', () => {
     expect(res.created).toBe(true);
     expect(res.alreadyExists).toBe(false);
     expect(res.contact.resourceName).toBe('people/c777');
-    expect(global.fetch).toHaveBeenCalledTimes(2);
+    expect(global.fetch).toHaveBeenCalledTimes(3);
   });
 
   it('skips creating Google contact if already exists', async () => {
     global.fetch = vi.fn().mockResolvedValueOnce({
       ok: true,
       json: async () => ({
-        results: [
+        connections: [
           {
-            person: {
-              resourceName: 'people/c555',
-              names: [{ displayName: 'Уже Есть' }],
-              phoneNumbers: [{ value: '89091304090' }],
-            },
+            resourceName: 'people/c555',
+            names: [{ displayName: 'Уже Есть' }],
+            phoneNumbers: [{ value: '89091304090' }],
           },
         ],
       }),
