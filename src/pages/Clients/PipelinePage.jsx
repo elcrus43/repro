@@ -11,7 +11,7 @@ import { useGoogleContactCheck } from '../../hooks/useGoogleContactCheck';
 import { createGoogleContact } from '../../lib/googleContacts';
 import {
   Phone, User, Home, Tag, Calendar, FileText, CheckCircle2,
-  XCircle, Plus, MessageSquare, ChevronDown, ChevronUp, X, Pencil
+  XCircle, Plus, MessageSquare, ChevronDown, ChevronUp, X, Pencil, Briefcase
 } from 'lucide-react';
 
 const EXCLUDED_TYPES = ['developer', 'agent', 'lawyer'];
@@ -58,6 +58,7 @@ export function PipelinePage({ initialSegment = 'all', scope = 'mine' }) {
   const [activeSegment, setActiveSegment] = useState(defaultSegment);
   const [activeDropZone, setActiveDropZone] = useState(null);
   const [showCompletedList, setShowCompletedList] = useState(false);
+  const [showCrossCompletedList, setShowCrossCompletedList] = useState(false);
   const [showRefusedList, setShowRefusedList] = useState(false);
   const [quickMenuClientId, setQuickMenuClientId] = useState(null);
   const [activeModalAction, setActiveModalAction] = useState(null);
@@ -172,9 +173,9 @@ export function PipelinePage({ initialSegment = 'all', scope = 'mine' }) {
   const pipelineColumns = CLIENT_PIPELINE_STAGES;
 
   // Visible columns on the board: Лиды (other), На контроле (control), В работе (active)
-  // "Сделка закрыта" and "Отказ / Архив" are hidden from vertical columns and rendered as drop target fields below
+  // "Исполнено", "Кросс выполнено" и "Отказ" отображаются верхними drop-плашками
   const visibleColumns = useMemo(() => {
-    return pipelineColumns.filter(col => !['completed', 'refused'].includes(col.id));
+    return pipelineColumns.filter(col => !['completed', 'cross_completed', 'refused'].includes(col.id));
   }, [pipelineColumns]);
 
   const columnMap = useMemo(() => {
@@ -186,6 +187,7 @@ export function PipelinePage({ initialSegment = 'all', scope = 'mine' }) {
   }, [filteredClients, pipelineColumns, getClientStage]);
 
   const completedCards = columnMap['completed'] || [];
+  const crossCompletedCards = columnMap['cross_completed'] || [];
   const refusedCards = columnMap['refused'] || [];
 
   const handleDrop = (e, columnId) => {
@@ -211,9 +213,11 @@ export function PipelinePage({ initialSegment = 'all', scope = 'mine' }) {
     });
 
     if (columnId === 'completed') {
-      toast.success(`Клиент "${client.full_name}" перенесен в "Сделка закрыта"`);
+      toast.success(`Клиент "${client.full_name}" перенесен в "Исполнено"`);
+    } else if (columnId === 'cross_completed') {
+      toast.success(`Клиент "${client.full_name}" перенесен в "Кросс выполнено"`);
     } else if (columnId === 'refused') {
-      toast.success(`Клиент "${client.full_name}" перенесен в "Отказ / Архив"`);
+      toast.success(`Клиент "${client.full_name}" перенесен в "Отказ"`);
     } else {
       toast.success(`Клиент "${client.full_name}" перемещен на этап "${targetStage?.label || columnId}"`);
     }
@@ -518,16 +522,16 @@ export function PipelinePage({ initialSegment = 'all', scope = 'mine' }) {
         })}
       </div>
 
-      {/* ── ПОЛЯ ДЛЯ ПЕРЕНОСА КАРТОЧЕК: "СДЕЛКА ЗАКРЫТА" И "ОТКАЗ / АРХИВ" ── */}
+      {/* ── ПОЛЯ ДЛЯ ПЕРЕНОСА КАРТОЧЕК: "ИСПОЛНЕНО", "КРОСС ВЫПОЛНЕНО" И "ОТКАЗ" ── */}
       <div style={{
         display: 'grid',
-        gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))',
+        gridTemplateColumns: 'repeat(auto-fit, minmax(210px, 1fr))',
         gap: 8,
         paddingBottom: 6
       }}>
-        {/* Drop Zone: Сделка закрыта */}
+        {/* Drop Zone: Исполнено */}
         <div
-          title="Перетащите карточку сюда для успешного закрытия сделки"
+          title="Перетащите карточку сюда при исполнении сделки"
           onDragOver={(e) => {
             e.preventDefault();
             if (activeDropZone !== 'completed') setActiveDropZone('completed');
@@ -566,7 +570,7 @@ export function PipelinePage({ initialSegment = 'all', scope = 'mine' }) {
                 <CheckCircle2 size={15} />
               </div>
               <span className="font-oswald" style={{ fontSize: 12.5, fontWeight: 600, color: '#0f766e', letterSpacing: '0.03em', whiteSpace: 'nowrap' }}>
-                СДЕЛКА ЗАКРЫТА
+                ИСПОЛНЕНО
               </span>
               <span style={{
                 fontSize: 11, fontWeight: 700,
@@ -650,7 +654,131 @@ export function PipelinePage({ initialSegment = 'all', scope = 'mine' }) {
           )}
         </div>
 
-        {/* Drop Zone: Отказ / Архив */}
+        {/* Drop Zone: Кросс выполнено */}
+        <div
+          title="Перетащите карточку кросс-услуги сюда после выполнения (не смешивается со сделками)"
+          onDragOver={(e) => {
+            e.preventDefault();
+            if (activeDropZone !== 'cross_completed') setActiveDropZone('cross_completed');
+          }}
+          onDragLeave={() => setActiveDropZone(null)}
+          onDrop={(e) => {
+            setActiveDropZone(null);
+            handleDrop(e, 'cross_completed');
+          }}
+          style={{
+            border: activeDropZone === 'cross_completed'
+              ? '2px solid #7c3aed'
+              : '1.5px dashed rgba(124, 58, 237, 0.40)',
+            background: activeDropZone === 'cross_completed'
+              ? 'rgba(124, 58, 237, 0.14)'
+              : 'rgba(124, 58, 237, 0.05)',
+            borderRadius: 12,
+            padding: '7px 12px',
+            display: 'flex',
+            flexDirection: 'column',
+            gap: 8,
+            transition: 'all 0.2s ease',
+            boxShadow: activeDropZone === 'cross_completed' ? '0 0 14px rgba(124, 58, 237, 0.25)' : 'none',
+            cursor: 'default'
+          }}
+        >
+          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 8, minWidth: 0 }}>
+              <div style={{
+                width: 26, height: 26, borderRadius: 8,
+                background: 'rgba(124, 58, 237, 0.14)',
+                color: '#7c3aed',
+                display: 'flex', alignItems: 'center', justifyContent: 'center',
+                flexShrink: 0
+              }}>
+                <Briefcase size={15} />
+              </div>
+              <span className="font-oswald" style={{ fontSize: 12.5, fontWeight: 600, color: '#7c3aed', letterSpacing: '0.03em', whiteSpace: 'nowrap' }}>
+                КРОСС ВЫПОЛНЕНО
+              </span>
+              <span style={{
+                fontSize: 11, fontWeight: 700,
+                background: 'rgba(124, 58, 237, 0.15)',
+                color: '#7c3aed',
+                borderRadius: 7, padding: '1px 7px'
+              }}>
+                {crossCompletedCards.length}
+              </span>
+            </div>
+
+            {crossCompletedCards.length > 0 && (
+              <button
+                type="button"
+                onClick={() => setShowCrossCompletedList(prev => !prev)}
+                style={{
+                  padding: '4px 9px',
+                  borderRadius: 8,
+                  border: '1px solid rgba(124, 58, 237, 0.3)',
+                  background: showCrossCompletedList ? '#7c3aed' : 'var(--surface)',
+                  color: showCrossCompletedList ? '#ffffff' : '#7c3aed',
+                  fontSize: 11,
+                  fontWeight: 600,
+                  cursor: 'pointer',
+                  whiteSpace: 'nowrap',
+                  display: 'flex',
+                  alignItems: 'center',
+                  gap: 3
+                }}
+              >
+                <span>{showCrossCompletedList ? 'Скрыть' : `Список (${crossCompletedCards.length})`}</span>
+                {showCrossCompletedList ? <ChevronUp size={13} /> : <ChevronDown size={13} />}
+              </button>
+            )}
+          </div>
+
+          {showCrossCompletedList && crossCompletedCards.length > 0 && (
+            <div style={{
+              display: 'flex',
+              flexDirection: 'column',
+              gap: 6,
+              maxHeight: 240,
+              overflowY: 'auto',
+              paddingTop: 6,
+              borderTop: '1px solid rgba(124, 58, 237, 0.15)'
+            }}>
+              {crossCompletedCards.map(client => (
+                <div
+                  key={client.id}
+                  className="card-clickable"
+                  onClick={() => navigate(`/clients/${client.id}`)}
+                  style={{
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'space-between',
+                    padding: '8px 12px',
+                    background: 'var(--surface)',
+                    borderRadius: 10,
+                    border: '1px solid rgba(124, 58, 237, 0.2)',
+                    fontSize: 12.5
+                  }}
+                >
+                  <div style={{ display: 'flex', alignItems: 'center', gap: 8, overflow: 'hidden' }}>
+                    <Briefcase size={14} color="#7c3aed" />
+                    <span style={{ fontWeight: 600, color: 'var(--text)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                      {client.full_name}
+                    </span>
+                    {client.phone && (
+                      <span style={{ fontSize: 11, color: 'var(--text-secondary)' }}>
+                        {formatPhone(client.phone)}
+                      </span>
+                    )}
+                  </div>
+                  <span style={{ fontSize: 11, color: '#7c3aed', fontWeight: 600, marginLeft: 8 }}>
+                    Профиль →
+                  </span>
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+
+        {/* Drop Zone: Отказ */}
         <div
           title="Перетащите карточку сюда в случае отказа клиента"
           onDragOver={(e) => {
@@ -691,7 +819,7 @@ export function PipelinePage({ initialSegment = 'all', scope = 'mine' }) {
                 <XCircle size={15} />
               </div>
               <span className="font-oswald" style={{ fontSize: 12.5, fontWeight: 600, color: '#ef4444', letterSpacing: '0.03em', whiteSpace: 'nowrap' }}>
-                ОТКАЗ / АРХИВ
+                ОТКАЗ
               </span>
               <span style={{
                 fontSize: 11, fontWeight: 700,
@@ -1193,7 +1321,7 @@ export function PipelinePage({ initialSegment = 'all', scope = 'mine' }) {
                         )}
                         {!hasActiveAD && (hasClosedDeal || ['completed', 'deal_closed'].includes(client.status)) && (
                           <span
-                            title={hasFulfilledAD ? `Сделка закрыта, АД исполнен (${fulfilledContracts[0]?.type || 'АД'})` : 'Сделка закрыта'}
+                            title={hasFulfilledAD ? `Исполнено, АД исполнен (${fulfilledContracts[0]?.type || 'АД'})` : 'Исполнено'}
                             style={{
                               fontSize: 10,
                               fontWeight: 600,
@@ -1208,7 +1336,7 @@ export function PipelinePage({ initialSegment = 'all', scope = 'mine' }) {
                             }}
                           >
                             <CheckCircle2 size={10} />
-                            <span>{hasFulfilledAD ? 'АД исполнен' : 'Сделка закрыта'}</span>
+                            <span>{hasFulfilledAD ? 'АД исполнен' : 'Исполнено'}</span>
                           </span>
                         )}
                         {meetingEvents.length > 0 && !hasActiveAD && !hasClosedDeal && (

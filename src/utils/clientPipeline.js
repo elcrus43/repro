@@ -37,8 +37,8 @@ export const CLIENT_PIPELINE_STAGES = [
   {
     id: 'completed',
     statusValue: 'deal_closed',
-    label: 'Сделка закрыта',
-    shortLabel: 'Сделка закрыта',
+    label: 'Исполнено',
+    shortLabel: 'Исполнено',
     subLabel: 'Завершённые сделки',
     color: '#0f766e',
     textColor: '#0f766e',
@@ -46,9 +46,20 @@ export const CLIENT_PIPELINE_STAGES = [
     border: 'rgba(15, 118, 110, 0.30)'
   },
   {
+    id: 'cross_completed',
+    statusValue: 'cross_completed',
+    label: 'Кросс выполнено',
+    shortLabel: 'Кросс выполнено',
+    subLabel: 'Выполненные кросс-услуги',
+    color: '#7c3aed',
+    textColor: '#6d28d9',
+    badgeBg: 'rgba(124, 58, 237, 0.12)',
+    border: 'rgba(124, 58, 237, 0.30)'
+  },
+  {
     id: 'refused',
     statusValue: 'refused',
-    label: 'Отказ / Архив',
+    label: 'Отказ',
     shortLabel: 'Отказ',
     subLabel: 'Отказы клиентов',
     color: '#ef4444',
@@ -156,9 +167,14 @@ export function getClientPipelineMeta(client, { deals = [], properties = [] } = 
 export function getClientPipelineStage(client, { deals = [], properties = [], showings = [] } = {}) {
   if (!client) return 'other';
 
-  // 1. Отказ / Архив
+  // 1. Отказ
   if (client.status === 'refused' || client.pipeline_stage === 'refused') {
     return 'refused';
+  }
+
+  // 1.1 Кросс выполнено (отдельно от сделок)
+  if (client.status === 'cross_completed' || client.pipeline_stage === 'cross_completed') {
+    return 'cross_completed';
   }
 
   // 2. Явный выбор этапа в текущей сессии (переключатель в профиле или drag-and-drop)

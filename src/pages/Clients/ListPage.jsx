@@ -81,7 +81,8 @@ export function ListPage() {
         control: 'На контроле',
         selection: 'Подбор',
         new: 'Не отработан',
-        completed: 'Сделка закрыта',
+        completed: 'Исполнено',
+        cross_completed: 'Кросс выполнено',
         refused: 'Отказ'
     };
 
@@ -501,7 +502,7 @@ export function ListPage() {
                                                                 gap: 3
                                                             }}
                                                         >
-                                                            <span>Сделка закрыта</span>
+                                                            <span>Исполнено</span>
                                                         </span>
                                                     );
                                                 }

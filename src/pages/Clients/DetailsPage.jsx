@@ -350,8 +350,9 @@ export function DetailsPage() {
         control: 'На контроле',
         selection: 'Подбор',
         active: 'В работе',
-        completed: 'Сделка закрыта',
-        deal_closed: 'Сделка закрыта',
+        completed: 'Исполнено',
+        deal_closed: 'Исполнено',
+        cross_completed: 'Кросс выполнено',
         refused: 'Отказ'
     };
     const typeLabels   = CLIENT_TYPE_LABELS;
