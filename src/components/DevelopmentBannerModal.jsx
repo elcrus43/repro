@@ -550,8 +550,7 @@ export function DevelopmentBannerModal({
   const [priceSqmVal, setPriceSqmVal]         = useState(defaultPriceSqm);
   const [locationText, setLocationText]       = useState(defaultLocation);
   const [phone, setPhone]                     = useState(defaultPhone);
-  const [agentName, setAgentName]             = useState(defaultAgentName);
-  const [agencySubtitle, setAgencySubtitle]   = useState('Эксперт по новостройкам');
+  const [agentName]                               = useState(defaultAgentName);
 
   const [sloganText, setSloganText]           = useState(() => {
     return `${defaultRoomTitle}${defaultArea ? ` · ${defaultArea} м²` : ''} в ${complexName}`;
@@ -729,7 +728,7 @@ export function DevelopmentBannerModal({
       ctx.fillStyle = toneBg;
       ctx.fillRect(0, 0, w, h);
 
-      const topPhotoH = Math.round((IS ? 0.52 : (isPortrait ? 0.45 : 0.43)) * h);
+      const topPhotoH = Math.round((IS ? 0.57 : (isPortrait ? 0.50 : 0.48)) * h);
 
       // Render photo(s) in top zone (unobstructed in grid_hero / facade_hero)
       ctx.save();
@@ -793,11 +792,11 @@ export function DevelopmentBannerModal({
       /* -------------------------------------------------------------
          3. BOTTOM ANCHORS & CAD FLOORPLAN CARD (BELOW PHOTO ZONE)
          ------------------------------------------------------------- */
-      const phoneFontSize = Math.round((IS ? 34 : (isPortrait ? 28 : 24)) * U);
+      const phoneFontSize = Math.round((IS ? 40 : (isPortrait ? 34 : 28)) * U);
       const phoneY = h - PAD;
 
-      const ctaFontSize = Math.round((IS ? 28 : (isPortrait ? 24 : 20)) * U);
-      const ctaH = showCta && ctaText ? Math.round((IS ? 76 : (isPortrait ? 64 : 54)) * U) : 0;
+      const ctaFontSize = Math.round((IS ? 31 : (isPortrait ? 26 : 22)) * U);
+      const ctaH = showCta && ctaText ? Math.round((IS ? 80 : (isPortrait ? 68 : 58)) * U) : 0;
       const ctaPhoneGap = Math.round((IS ? 24 : 18) * U);
       const ctaY = phoneY - phoneFontSize - ctaPhoneGap - ctaH;
 
@@ -857,7 +856,7 @@ export function DevelopmentBannerModal({
         offerMaxW = contentWidth - cardW - colGap;
 
         const cardX = w - PAD - cardW;
-        const cardY = lowerTopY + Math.max(0, Math.round((availLowerH - cardH) / 2));
+        const cardY = lowerTopY + Math.max(0, Math.round((availLowerH - cardH) * 0.82));
 
         ctx.save();
         ctx.shadowColor = 'rgba(0, 0, 0, 0.35)';
@@ -872,31 +871,12 @@ export function DevelopmentBannerModal({
         ctx.stroke();
         ctx.restore();
 
-        // Top Chip on Floorplan Card
-        const chipText = `ПЛАНИРОВКА${areaText ? ` · ${areaText} м²` : ''}`;
-        ctx.save();
-        ctx.font = `700 ${Math.round(12 * U)}px "Medeo Sans", system-ui, sans-serif`;
-        const ctw = ctx.measureText(chipText).width + Math.round(18 * U);
-        const chipH = Math.round(24 * U);
-        const chipX = cardX + Math.round(12 * U);
-        const chipY = cardY + Math.round(10 * U);
-
-        ctx.fillStyle = isLight ? 'rgba(0, 82, 255, 0.10)' : 'rgba(15, 23, 42, 0.85)';
-        safeRoundRect(ctx, chipX, chipY, ctw, chipH, chipH / 2);
-        ctx.fill();
-
-        ctx.fillStyle = isLight ? accentColor : '#60A5FA';
-        ctx.textBaseline = 'middle';
-        ctx.fillText(chipText, chipX + Math.round(9 * U), chipY + chipH / 2);
-        ctx.restore();
-
         if (cleanPlan) {
           const innerPad = Math.round(14 * U);
-          const innerTop = chipY + chipH + Math.round(6 * U);
           const innerX = cardX + innerPad;
-          const innerY = innerTop;
+          const innerY = cardY + innerPad;
           const innerW = cardW - innerPad * 2;
-          const innerH = cardY + cardH - innerTop - innerPad;
+          const innerH = cardH - innerPad * 2;
 
           const pr = (cleanPlan.width || 1) / (cleanPlan.height || 1);
           const cr = innerW / innerH;
@@ -934,8 +914,8 @@ export function DevelopmentBannerModal({
          ------------------------------------------------------------- */
       if (showBadge && badgeText) {
         ctx.save();
-        const badgeFontSize = Math.round((IS ? 24 : (isPortrait ? 20 : 17)) * U);
-        const badgeH = Math.round((IS ? 52 : (isPortrait ? 44 : 38)) * U);
+        const badgeFontSize = Math.round((IS ? 27 : (isPortrait ? 23 : 19)) * U);
+        const badgeH = Math.round((IS ? 56 : (isPortrait ? 48 : 42)) * U);
         ctx.font = `900 ${badgeFontSize}px "Medeo Sans", system-ui, sans-serif`;
         const badgeW = ctx.measureText(badgeText.toUpperCase()).width + Math.round(44 * U);
 
@@ -960,11 +940,11 @@ export function DevelopmentBannerModal({
         // Address pill under badge
         if (showAddress && locationText) {
           ctx.save();
-          const addrFont = Math.round((IS ? 18 : 15) * U);
+          const addrFont = Math.round((IS ? 21 : (isPortrait ? 19 : 17)) * U);
           ctx.font = `600 ${addrFont}px "Medeo Sans", system-ui, sans-serif`;
           const addrText = `📍 ${locationText}`;
           const aw = ctx.measureText(addrText).width + Math.round(28 * U);
-          const ah = Math.round((IS ? 36 : 30) * U);
+          const ah = Math.round((IS ? 40 : 34) * U);
           const ay = PAD + badgeH + Math.round(10 * U);
 
           ctx.fillStyle = 'rgba(15, 23, 42, 0.75)';
@@ -982,24 +962,24 @@ export function DevelopmentBannerModal({
          5. BOTTOM ADVERTISING OFFER & SPECIFICATIONS (LEFT OF PLAN)
          ------------------------------------------------------------- */
       // Pre-measure offer & advantages block to anchor it right above CTA
-      const sloganFontSize = Math.round((IS ? 46 : (isPortrait ? 36 : 30)) * U * (sloganScale / 100));
+      const sloganFontSize = Math.round((IS ? 50 : (isPortrait ? 40 : 33)) * U * (sloganScale / 100));
       const sloganLineHeight = sloganFontSize * 1.18;
       ctx.font = `900 ${sloganFontSize}px "Medeo Sans", system-ui, sans-serif`;
       const finalSlogan = (sloganText || `${roomTitle}${areaText ? ` · ${areaText} м²` : ''} в ${devTitle}`).trim();
       const usedSloganLines = wrapText(ctx, finalSlogan, offerMaxW).slice(0, 3);
       const sloganGap = Math.round((IS ? 14 : 10) * U);
 
-      const priceFontSize = Math.round((IS ? 58 : (isPortrait ? 46 : 38)) * U);
-      const sqmFontSize = Math.round((IS ? 24 : (isPortrait ? 20 : 18)) * U);
+      const priceFontSize = Math.round((IS ? 64 : (isPortrait ? 52 : 42)) * U);
+      const sqmFontSize = Math.round((IS ? 27 : (isPortrait ? 23 : 20)) * U);
       const priceBlockExtra = priceSqmVal ? (sqmFontSize + Math.round(6 * U)) : 0;
       const priceGap = Math.round((IS ? 16 : 10) * U);
 
-      const mortH = Math.round((IS ? 50 : (isPortrait ? 42 : 36)) * U);
+      const mortH = Math.round((IS ? 54 : (isPortrait ? 46 : 38)) * U);
       const mortGap = Math.round((IS ? 16 : 10) * U);
       const hasMortgage = showMortgage && mortgagePayment > 0;
 
       const bulletLimit = IS ? 4 : (isPortrait ? 3 : 2);
-      const bulletFontSize = Math.round((IS ? 22 : (isPortrait ? 18 : 15)) * U * (bulletScale / 100));
+      const bulletFontSize = Math.round((IS ? 25 : (isPortrait ? 21 : 17)) * U * (bulletScale / 100));
       const bulletLineHeight = bulletFontSize * 1.3;
       const bulletStepGap = Math.round((IS ? 10 : 6) * U);
       const visibleBullets = selectedAdvantages.slice(0, bulletLimit);
@@ -1057,7 +1037,7 @@ export function DevelopmentBannerModal({
       // C. Mortgage Banner Pill (Семейная ипотека 6%)
       if (hasMortgage) {
         ctx.save();
-        const mortFontSize = Math.round((IS ? 21 : (isPortrait ? 18 : 15)) * U);
+        const mortFontSize = Math.round((IS ? 24 : (isPortrait ? 20 : 17)) * U);
         const mortText = `Ипотека ${mortgageRate}% · ${showPriceFrom ? 'от ' : ''}${formatNumber(mortgagePayment)} ₽/мес`;
         ctx.font = `700 ${mortFontSize}px "Medeo Sans", system-ui, sans-serif`;
         const mw = Math.min(offerMaxW, ctx.measureText(mortText).width + Math.round(36 * U));
@@ -1184,13 +1164,6 @@ export function DevelopmentBannerModal({
 
         const phoneStr = phone.startsWith('+') ? phone : (phone.startsWith('8') ? phone.replace(/^8/, '+7') : `+7 ${phone}`);
         ctx.fillText(`Тел. для связи: ${phoneStr}`, textStartX, iconY);
-
-        if (agentName) {
-          ctx.font = `600 ${Math.round(phoneFontSize * 0.72)}px "Medeo Sans", system-ui, sans-serif`;
-          ctx.fillStyle = subTextColor;
-          ctx.textAlign = 'right';
-          ctx.fillText(agentName, w - PAD, iconY);
-        }
         ctx.restore();
       }
     } finally {
@@ -2091,19 +2064,8 @@ export function DevelopmentBannerModal({
 
                   {/* Realtor Contact Block */}
                   <div className="dev-subcard">
-                    <span className="dev-subcard-title">Контакты риелтора</span>
+                    <span className="dev-subcard-title">Контакты для связи</span>
                     <div className="dev-field-grid">
-                      <label className="dev-field-label">
-                        <span>Имя риелтора</span>
-                        <input
-                          type="text"
-                          className="dev-input"
-                          value={agentName}
-                          onChange={(e) => setAgentName(e.target.value)}
-                          placeholder="Александр Ельчугин"
-                        />
-                      </label>
-
                       <label className="dev-field-label">
                         <span>Телефон для звонков</span>
                         <input
@@ -2112,17 +2074,6 @@ export function DevelopmentBannerModal({
                           value={phone}
                           onChange={(e) => setPhone(e.target.value)}
                           placeholder="+7 (909) 130-40-90"
-                        />
-                      </label>
-
-                      <label className="dev-field-label">
-                        <span>Подпись / Статус</span>
-                        <input
-                          type="text"
-                          className="dev-input"
-                          value={agencySubtitle}
-                          onChange={(e) => setAgencySubtitle(e.target.value)}
-                          placeholder="Эксперт по новостройкам"
                         />
                       </label>
                     </div>

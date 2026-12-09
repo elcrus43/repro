@@ -338,6 +338,55 @@ describe('DevelopmentBannerModal Component', () => {
     window.innerWidth = 1024;
     window.dispatchEvent(new Event('resize'));
   }, 15000);
+
+  it('keeps only phone in contacts and omits floorplan chip and realtor name on canvas', async () => {
+    const fillTextSpy = vi.fn();
+    HTMLCanvasElement.prototype.getContext = vi.fn().mockReturnValue({
+      measureText: vi.fn().mockReturnValue({ width: 120 }),
+      fillText: fillTextSpy,
+      fillRect: vi.fn(),
+      drawImage: vi.fn(),
+      save: vi.fn(),
+      restore: vi.fn(),
+      beginPath: vi.fn(),
+      rect: vi.fn(),
+      roundRect: vi.fn(),
+      arc: vi.fn(),
+      clip: vi.fn(),
+      fill: vi.fn(),
+      stroke: vi.fn(),
+      strokeRect: vi.fn(),
+      moveTo: vi.fn(),
+      lineTo: vi.fn(),
+      quadraticCurveTo: vi.fn(),
+      createLinearGradient: vi.fn().mockReturnValue({ addColorStop: vi.fn() }),
+      createRadialGradient: vi.fn().mockReturnValue({ addColorStop: vi.fn() }),
+      toDataURL: vi.fn().mockReturnValue('data:image/png;base64,fake'),
+    });
+
+    render(
+      <DevelopmentBannerModal
+        development={{ ...sampleDev, image: '' }}
+        layout={{ ...sampleLayout, planImage: '' }}
+        currentUser={{ full_name: 'Иван Риелтор', phone: '+79991234567' }}
+        onClose={() => {}}
+      />
+    );
+
+    expect(screen.queryByText('Имя риелтора')).not.toBeInTheDocument();
+    expect(screen.queryByText('Подпись / Статус')).not.toBeInTheDocument();
+    expect(screen.getByText('Телефон для звонков')).toBeInTheDocument();
+
+    // Wait for async canvas draw to finish
+    await vi.waitFor(() => {
+      const texts = fillTextSpy.mock.calls.map((c) => String(c[0]));
+      expect(texts.some((t) => t.includes('Тел. для связи:'))).toBe(true);
+    }, { timeout: 5000 });
+
+    const drawnTexts = fillTextSpy.mock.calls.map((c) => String(c[0]));
+    expect(drawnTexts.some((t) => t.startsWith('ПЛАНИРОВКА'))).toBe(false);
+    expect(drawnTexts).not.toContain('Иван Риелтор');
+  });
 });
 
 describe('buildDevelopmentBannerCaption helper', () => {
