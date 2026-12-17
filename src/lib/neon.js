@@ -13,7 +13,7 @@
  *   query(sql, params?)      — произвольный SQL запрос
  */
 
-import { apiFetch } from './apiConfig';
+import { apiFetch, buildApiUrl, PRIMARY_API_ORIGIN } from './apiConfig';
 
 const SESSION_KEY = 'neon_session';
 const API_ENDPOINT = '/api/neon-query';
@@ -42,12 +42,12 @@ function getUserId() {
 
 /* ─── Core request ──────────────────────────────────────────── */
 
-async function request(sql, params = [], attempt = 0) {
+async function request(sql, params = [], attempt = 0, originOverride = null) {
   const token  = getToken();
   const userId = getUserId();
 
   const controller = new AbortController();
-  const fetchTimeout = setTimeout(() => controller.abort(), 12000);
+  const fetchTimeout = setTimeout(() => controller.abort(), 30000);
 
   try {
     const headers = {
@@ -57,7 +57,9 @@ async function request(sql, params = [], attempt = 0) {
       headers['Authorization'] = `Bearer ${token}`;
     }
 
-    const res = await apiFetch(API_ENDPOINT, {
+    const targetUrl = originOverride ? buildApiUrl(API_ENDPOINT, originOverride) : API_ENDPOINT;
+
+    const res = await apiFetch(targetUrl, {
       method:  'POST',
       headers,
       body: JSON.stringify({ query: sql, params, userId }),
@@ -81,11 +83,16 @@ async function request(sql, params = [], attempt = 0) {
         errMsg.includes('fetch failed') ||
         errMsg.includes('connecting to database') ||
         errMsg.includes('не удалось подключиться') ||
-        json?.error?.code === 'DB_UNAVAILABLE'
+        json?.error?.code === 'DB_UNAVAILABLE' ||
+        json?.error?.code === 'INTERNAL_ERROR'
       ) {
         console.warn(`[neonDb] Database connection hiccup (${res.status}), retrying query (attempt ${attempt + 1})...`);
         await new Promise(r => setTimeout(r, 700));
-        return request(sql, params, attempt + 1);
+        // Если локальный dev-сервер вернул сбой связи с БД, на финальной попытке пробуем боевой origin
+        const fallbackOrigin = (attempt === 1 && typeof window !== 'undefined' && window.location.hostname === 'localhost')
+          ? PRIMARY_API_ORIGIN
+          : null;
+        return request(sql, params, attempt + 1, fallbackOrigin);
       }
     }
 
@@ -98,8 +105,13 @@ async function request(sql, params = [], attempt = 0) {
 
   } catch (err) {
     if (err.name === 'AbortError') {
-      console.error('[neonDb] Request timed out after 12s');
-      return { data: null, error: { message: 'Превышено время ожидания запроса (12с)', code: 'TIMEOUT' } };
+      if (attempt < 1) {
+        console.warn(`[neonDb] Request timed out after 30s, retrying query (attempt ${attempt + 1})...`);
+        await new Promise(r => setTimeout(r, 500));
+        return request(sql, params, attempt + 1);
+      }
+      console.error('[neonDb] Request timed out after 30s');
+      return { data: null, error: { message: 'Превышено время ожидания запроса (30с)', code: 'TIMEOUT' } };
     }
     // Сетевой сбой fetch — пробуем повторить 1 раз
     if (attempt < 1) {
@@ -235,7 +247,7 @@ export const neonDb = {
         opts.columns.forEach(c => assertValidIdentifier(c, 'column'));
         colList = opts.columns.map(c => `"${c}"`).join(', ');
       } else if (table === 'profiles') {
-        colList = '"id", "full_name", "email", "phone", "agency_name", "inn", "role", "status", "created_at", "passport_details"';
+        colList = '"id", "full_name", "email", "phone", "agency_name", "inn", "role", "status", "created_at", "passport_details", ("google_refresh_token" IS NOT NULL AND "google_refresh_token" <> \'\') AS "google_calendar_connected"';
       }
       let q = `SELECT ${colList} FROM "${table}" ${clause}`;
       if (opts.orderBy) {

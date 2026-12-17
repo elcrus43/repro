@@ -119,4 +119,26 @@ describe('contractTerms - Contract renewal, archive and alert suppression', () =
         expect(newContract.renewed_from_id).toBe('c-old');
         expect(updated.has_agency_contract).toBe(true);
     });
+
+    it('extends manually set valid_until exactly 1 time for the same number of days', () => {
+        const contract = {
+            id: 'c-manual',
+            status: 'active',
+            contract_date: '2026-12-01',
+            valid_until: '2026-12-21', // 20 days manually set
+            is_manual_valid_until: true,
+            duration_months: 3
+        };
+
+        // On day 25 (inside the 1x 20-day auto-extension: Dec 21 + 20 days = Jan 10)
+        const info = getContractStatusInfo(contract, new Date('2026-12-26'));
+        expect(info.isAutoExtended).toBe(true);
+        expect(info.isOverdue).toBe(false);
+        expect(info.daysLeft).toBe(15); // Dec 26 -> Jan 10
+
+        // After Jan 10 (e.g. Jan 12) -> expired
+        const expiredInfo = getContractStatusInfo(contract, new Date('2027-01-12'));
+        expect(expiredInfo.isOverdue).toBe(true);
+        expect(expiredInfo.warning).toContain('20 дн.');
+    });
 });

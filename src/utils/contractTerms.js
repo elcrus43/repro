@@ -24,8 +24,30 @@ export const CONTRACT_DURATION_OPTIONS = [
     { value: 2, label: '2 месяца' },
     { value: 3, label: '3 месяца (стандарт)' },
     { value: 6, label: '6 месяцев' },
-    { value: 12, label: '1 год' }
+    { value: 9, label: '9 месяцев' },
+    { value: 12, label: '12 месяцев' }
 ];
+
+const MS_PER_DAY = 1000 * 60 * 60 * 24;
+
+export function addDaysToDate(date, days) {
+    if (!date) return null;
+    const d = new Date(date);
+    if (isNaN(d.getTime())) return null;
+    const result = new Date(d);
+    result.setDate(result.getDate() + Number(days || 0));
+    return result;
+}
+
+export function calculateManualExtensionDays(startDate, validUntil) {
+    if (!startDate || !validUntil) return null;
+    const s = new Date(startDate);
+    const e = new Date(validUntil);
+    if (isNaN(s.getTime()) || isNaN(e.getTime())) return null;
+    const sDay = new Date(s.getFullYear(), s.getMonth(), s.getDate());
+    const eDay = new Date(e.getFullYear(), e.getMonth(), e.getDate());
+    return Math.max(1, Math.round((eDay.getTime() - sDay.getTime()) / MS_PER_DAY));
+}
 
 /**
  * Цветовая палитра и стили для типов агентских договоров
@@ -222,13 +244,40 @@ export function getContractStatusInfo(contract, referenceDate = new Date(), cont
     let initialEndDate = calculateContractEndDate(startDate, durationMonths, false);
     // 2) Срок с учетом автоматического продления 1 раз на тот же срок (например 3 + 3 = 6 мес.)
     let maxEndDate = calculateContractEndDate(startDate, durationMonths * 2, false);
+    let manualDurationDays = null;
 
-    // Если дата окончания задана вручную (valid_until), учитываем её как точный срок действия
+    const isExplicitlyExtended = Boolean(contract.is_extended || contract.extension_count > 0);
+
+    // Если дата окончания задана вручную (valid_until), продление строго 1 раз на то же количество дней, сколько действует договор
     if (contract.valid_until) {
         const manualEnd = new Date(contract.valid_until);
         if (!isNaN(manualEnd.getTime())) {
-            maxEndDate = manualEnd;
-            if (manualEnd < initialEndDate) {
+            const startDay = new Date(startDate.getFullYear(), startDate.getMonth(), startDate.getDate());
+            const manualEndDay = new Date(manualEnd.getFullYear(), manualEnd.getMonth(), manualEnd.getDate());
+            const expectedPresetEnd = calculateContractEndDate(startDate, durationMonths, isExplicitlyExtended);
+            const expectedPresetDay = expectedPresetEnd
+                ? new Date(expectedPresetEnd.getFullYear(), expectedPresetEnd.getMonth(), expectedPresetEnd.getDate())
+                : null;
+            const diffFromPresetDays = expectedPresetDay
+                ? Math.abs(Math.round((manualEndDay.getTime() - expectedPresetDay.getTime()) / MS_PER_DAY))
+                : 999;
+            const isManualDate = Boolean(contract.is_manual_valid_until || diffFromPresetDays > 2);
+
+            if (isManualDate) {
+                if (!isExplicitlyExtended) {
+                    manualDurationDays = Math.max(1, Math.round((manualEndDay.getTime() - startDay.getTime()) / MS_PER_DAY));
+                    initialEndDate = manualEnd;
+                    maxEndDate = addDaysToDate(manualEnd, manualDurationDays);
+                } else {
+                    maxEndDate = manualEnd;
+                    manualDurationDays = Number(contract.manual_duration_days) || Math.max(1, Math.round(((manualEndDay.getTime() - startDay.getTime()) / MS_PER_DAY) / 2));
+                    initialEndDate = contract.initial_valid_until
+                        ? new Date(contract.initial_valid_until)
+                        : addDaysToDate(manualEnd, -manualDurationDays);
+                }
+            } else if (isExplicitlyExtended) {
+                maxEndDate = manualEnd;
+            } else if (manualEnd < initialEndDate) {
                 initialEndDate = manualEnd;
             }
         }
@@ -238,13 +287,12 @@ export function getContractStatusInfo(contract, referenceDate = new Date(), cont
     const initialEndDay = new Date(initialEndDate.getFullYear(), initialEndDate.getMonth(), initialEndDate.getDate());
     const maxEndDay = new Date(maxEndDate.getFullYear(), maxEndDate.getMonth(), maxEndDate.getDate());
 
-    const diffInitialDays = Math.round((initialEndDay.getTime() - refDay.getTime()) / (1000 * 60 * 60 * 24));
-    const diffMaxDays = Math.round((maxEndDay.getTime() - refDay.getTime()) / (1000 * 60 * 60 * 24));
+    const diffInitialDays = Math.round((initialEndDay.getTime() - refDay.getTime()) / MS_PER_DAY);
+    const diffMaxDays = Math.round((maxEndDay.getTime() - refDay.getTime()) / MS_PER_DAY);
 
     // Проверяем статус с учетом автоматического продления 1 раз на тот же срок:
     // Договор автоматически продлен, если основной срок уже прошел, но срок автопродления еще не исчерпан,
     // либо если явно зафиксирован флаг is_extended.
-    const isExplicitlyExtended = Boolean(contract.is_extended || contract.extension_count > 0);
     const inAutoProlongation = diffInitialDays < 0 && diffMaxDays >= 0;
     const isAutoExtended = isExplicitlyExtended || inAutoProlongation;
     const extensionCount = isAutoExtended ? 1 : 0;
@@ -286,7 +334,8 @@ export function getContractStatusInfo(contract, referenceDate = new Date(), cont
             bg: 'rgba(239, 68, 68, 0.12)',
             border: 'rgba(239, 68, 68, 0.35)'
         };
-        warning = `Срок договора с учетом автоматического продления (1 раз на ${durationMonths} мес.) истёк ${daysAgo} дн. назад. Автопродление исчерпано — требуется перезаключение договора!`;
+        const termDesc = manualDurationDays ? `${manualDurationDays} дн.` : `${durationMonths} мес.`;
+        warning = `Срок договора с учетом автоматического продления (1 раз на ${termDesc}) истёк ${daysAgo} дн. назад. Автопродление исчерпано — требуется перезаключение договора!`;
     } else if (isExpiring) {
         if (isUrgentReSign) {
             // Напоминание за 7 дней о необходимости переподписать АД

@@ -56,6 +56,8 @@ import {
     DEFAULT_CONTRACT_DURATION_MONTHS,
     CONTRACT_DURATION_OPTIONS,
     calculateContractEndDate,
+    addDaysToDate,
+    calculateManualExtensionDays,
     formatContractDate,
     getContractStatusInfo,
     getClientContractAlerts,
@@ -653,7 +655,18 @@ export function DetailsPage() {
         const duration = Number(target.duration_months) || DEFAULT_CONTRACT_DURATION_MONTHS;
         const nowIso = new Date().toISOString();
         const startIso = target.contract_date || nowIso;
-        const newValidUntil = calculateContractEndDate(startIso, duration, true);
+        const statusInfo = getContractStatusInfo(target, new Date());
+        const isManualTerm = Boolean(target.is_manual_valid_until) || Boolean(
+            target.valid_until &&
+            statusInfo?.initialEndDate &&
+            statusInfo?.maxEndDate &&
+            Math.round((statusInfo.maxEndDate.getTime() - statusInfo.initialEndDate.getTime()) / (1000 * 60 * 60 * 24)) !==
+            Math.round((calculateContractEndDate(startIso, duration * 2, false)?.getTime() - calculateContractEndDate(startIso, duration, false)?.getTime()) / (1000 * 60 * 60 * 24))
+        );
+        const manualDays = isManualTerm ? calculateManualExtensionDays(startIso, target.valid_until) : null;
+        const newValidUntil = manualDays
+            ? addDaysToDate(target.valid_until, manualDays)
+            : calculateContractEndDate(startIso, duration, true);
 
         const extendItem = (c) => ({
             ...c,
@@ -661,6 +674,11 @@ export function DetailsPage() {
             is_extended: true,
             extension_count: 1,
             extended_at: nowIso,
+            ...(manualDays ? {
+                is_manual_valid_until: true,
+                initial_valid_until: target.valid_until,
+                manual_duration_days: manualDays,
+            } : {}),
             valid_until: newValidUntil ? newValidUntil.toISOString() : null,
             updated_at: nowIso
         });
@@ -702,7 +720,7 @@ export function DetailsPage() {
                 });
             });
         }
-        toast.success(`Договор продлен на ${duration} мес. (до ${formatContractDate(newValidUntil)}). Обратите внимание: повторное продление невозможно, далее потребуется перезаключение.`);
+        toast.success(`Договор продлен на ${manualDays ? `${manualDays} дн.` : `${duration} мес.`} (до ${formatContractDate(newValidUntil)}). Обратите внимание: повторное продление невозможно, далее потребуется перезаключение.`);
     }
 
     const buildUpdatedClientObj = (targetClient, listForClient) => {
@@ -956,6 +974,7 @@ export function DetailsPage() {
                 type: contractForm.type,
                 contract_date: dateIso,
                 valid_until: validUntilIso,
+                is_manual_valid_until: Boolean(contractForm.is_manual_valid_until),
                 duration_months: durationMonths,
                 is_extended: isExtended,
                 extension_count: isExtended ? 1 : 0,
@@ -4509,7 +4528,7 @@ export function DetailsPage() {
                                                 type="date"
                                                 className="form-input"
                                                 value={contractForm.valid_until || ''}
-                                                onChange={e => setContractForm({ ...contractForm, valid_until: e.target.value })}
+                                                onChange={e => setContractForm({ ...contractForm, valid_until: e.target.value, is_manual_valid_until: true })}
                                                 style={{ width: '100%', height: 46, borderRadius: 14, border: '1.5px solid #10b981', padding: '0 14px', background: '#ecfdf5', color: '#059669', fontWeight: 600 }}
                                             />
                                         </div>
@@ -4524,7 +4543,7 @@ export function DetailsPage() {
                                             <span style={{ fontSize: 11, color: 'var(--text-muted)' }}>быстрый расчет окончания:</span>
                                         </div>
                                         <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
-                                            {[1, 2, 3, 6, 12].map(m => {
+                                            {[1, 2, 3, 6, 9, 12].map(m => {
                                                 const isSel = Number(contractForm.duration_months) === m;
                                                 return (
                                                     <button
@@ -4537,6 +4556,7 @@ export function DetailsPage() {
                                                             setContractForm({
                                                                 ...contractForm,
                                                                 duration_months: m,
+                                                                is_manual_valid_until: false,
                                                                 valid_until: auto ? auto.toISOString().split('T')[0] : contractForm.valid_until
                                                             });
                                                         }}
@@ -4551,7 +4571,7 @@ export function DetailsPage() {
                                                             cursor: 'pointer'
                                                         }}
                                                     >
-                                                        {m} {m === 1 ? 'месяц' : (m < 5 ? 'месяца' : (m === 12 ? '1 год' : 'месяцев'))}
+                                                        {m} {m === 1 ? 'месяц' : (m < 5 ? 'месяца' : 'месяцев')}
                                                     </button>
                                                 );
                                             })}
