@@ -1606,9 +1606,10 @@ export function DetailsPage() {
                                         </span>
                                     )}
 
-                                    {/* День рождения и генерация поздравления от Самолет Плюс Киров и агента */}
+                                    {/* День рождения и генерация поздравления */}
                                     <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
-                                        <div
+                                        <button
+                                            type="button"
                                             className="card-clickable"
                                             onClick={() => setIsBirthdayModalOpen(true)}
                                             title={clientBirthdayInfo ? `День рождения: ${clientBirthdayInfo.formattedDate}` : 'Указать день рождения'}
@@ -1619,27 +1620,28 @@ export function DetailsPage() {
                                                 padding: '2px 8px',
                                                 borderRadius: 7,
                                                 background: clientBirthdayInfo?.isToday
-                                                    ? 'linear-gradient(135deg, #fef3c7 0%, #fde68a 100%)'
-                                                    : (clientBirthdayInfo?.isSoon ? '#fef3c7' : 'var(--bg-light)'),
-                                                border: clientBirthdayInfo?.isToday
-                                                    ? '1.5px solid #f59e0b'
-                                                    : (clientBirthdayInfo?.isSoon ? '1px solid #fde68a' : '1px solid var(--border-light)'),
+                                                    ? 'rgba(245, 158, 11, 0.14)'
+                                                    : (clientBirthdayInfo?.isSoon ? 'rgba(245, 158, 11, 0.10)' : 'var(--bg-light)'),
+                                                border: clientBirthdayInfo?.isToday || clientBirthdayInfo?.isSoon
+                                                    ? '1px solid rgba(245, 158, 11, 0.45)'
+                                                    : '1px solid var(--border-light)',
                                                 fontSize: 11,
-                                                color: clientBirthdayInfo?.isToday ? '#92400e' : (clientBirthdayInfo?.isSoon ? '#d97706' : 'var(--text-secondary)'),
+                                                fontWeight: clientBirthdayInfo?.isToday ? 600 : 500,
+                                                color: clientBirthdayInfo?.isToday ? '#92400e' : (clientBirthdayInfo?.isSoon ? '#b45309' : 'var(--text-secondary)'),
                                                 cursor: 'pointer'
                                             }}
                                         >
-                                            <Cake size={12} color={clientBirthdayInfo?.isToday ? '#d97706' : (clientBirthdayInfo?.isSoon ? '#d97706' : 'var(--text-muted)')} />
+                                            <Cake size={12} color={clientBirthdayInfo?.isToday || clientBirthdayInfo?.isSoon ? '#d97706' : 'var(--text-muted)'} />
                                             {clientBirthdayInfo ? (
                                                 <span>
                                                     {clientBirthdayInfo.dayMonth}
                                                     {clientBirthdayInfo.ageFormatted ? ` (${clientBirthdayInfo.ageFormatted})` : ''}
-                                                    {clientBirthdayInfo.isToday ? ' • 🎉 Сегодня!' : (clientBirthdayInfo.isSoon ? ` • через ${clientBirthdayInfo.daysLeft} дн.` : '')}
+                                                    {clientBirthdayInfo.isToday ? ' - Сегодня' : (clientBirthdayInfo.isSoon ? ` - через ${clientBirthdayInfo.daysLeft} дн.` : '')}
                                                 </span>
                                             ) : (
                                                 <span style={{ color: 'var(--text-muted)' }}>ДР: не указан</span>
                                             )}
-                                        </div>
+                                        </button>
 
                                         <button
                                             type="button"
@@ -1650,21 +1652,17 @@ export function DetailsPage() {
                                                 height: 22,
                                                 padding: '0 8px',
                                                 borderRadius: 7,
-                                                background: clientBirthdayInfo?.isToday
-                                                    ? 'linear-gradient(135deg, #f59e0b 0%, #d97706 100%)'
-                                                    : 'linear-gradient(135deg, rgba(245, 158, 11, 0.12) 0%, rgba(217, 119, 6, 0.12) 100%)',
-                                                border: clientBirthdayInfo?.isToday ? 'none' : '1px solid rgba(245, 158, 11, 0.3)',
+                                                background: clientBirthdayInfo?.isToday ? '#d97706' : 'var(--surface)',
+                                                border: clientBirthdayInfo?.isToday ? '1px solid #d97706' : '1px solid var(--border-light)',
                                                 color: clientBirthdayInfo?.isToday ? '#fff' : '#b45309',
-                                                fontSize: 10.5,
-                                                fontWeight: 700,
+                                                fontSize: 11,
+                                                fontWeight: 600,
                                                 display: 'inline-flex',
                                                 alignItems: 'center',
                                                 gap: 4,
-                                                cursor: 'pointer',
-                                                boxShadow: clientBirthdayInfo?.isToday ? '0 2px 6px rgba(245, 158, 11, 0.3)' : 'none'
+                                                cursor: 'pointer'
                                             }}
                                         >
-                                            <Sparkles size={11} />
                                             <span>Поздравить</span>
                                         </button>
                                     </div>
@@ -1677,94 +1675,99 @@ export function DetailsPage() {
                             <div style={{
                                 display: 'flex',
                                 alignItems: 'center',
-                                gap: 6,
+                                gap: 4,
                                 background: 'var(--bg-light)',
-                                padding: '5px 10px',
+                                padding: '5px 8px',
                                 borderRadius: 12,
                                 border: '1px solid var(--border-light)',
                                 flexWrap: 'wrap'
                             }}>
-                                <div
+                                <button
+                                    type="button"
                                     className="card-clickable"
                                     onClick={() => navigate('/tasks')}
-                                    style={{ textAlign: 'center', padding: '0 6px', cursor: 'pointer' }}
+                                    style={{ textAlign: 'center', padding: '2px 8px', cursor: 'pointer', border: 'none', background: 'transparent' }}
                                     title={`Комиссия: ${formatNumber(totalCommission)} ₽`}
                                 >
-                                    <div style={{ fontSize: 13.5, fontWeight: 700, color: '#059669', lineHeight: 1.2 }}>
+                                    <div style={{ fontSize: 13.5, fontWeight: 700, color: totalCommission > 0 ? '#059669' : 'var(--text)', lineHeight: 1.2 }}>
                                         {formatNumber(totalCommission)} ₽
                                     </div>
-                                    <div style={{ fontSize: 9.5, color: 'var(--text-muted)' }}>Комиссия</div>
-                                </div>
+                                    <div style={{ fontSize: 10, color: 'var(--text-muted)' }}>Комиссия</div>
+                                </button>
 
                                 <div style={{ width: 1, height: 18, background: 'var(--border-light)' }} />
 
-                                <div
+                                <button
+                                    type="button"
                                     className="card-clickable"
                                     onClick={() => navigate(`/properties?client=${id}`)}
-                                    style={{ textAlign: 'center', padding: '0 6px', cursor: 'pointer' }}
+                                    style={{ textAlign: 'center', padding: '2px 8px', cursor: 'pointer', border: 'none', background: 'transparent' }}
                                 >
                                     <div style={{ fontSize: 13.5, fontWeight: 700, color: 'var(--text)', lineHeight: 1.2 }}>
                                         {myProperties.length}
                                     </div>
-                                    <div style={{ fontSize: 9.5, color: 'var(--text-muted)' }}>Объектов</div>
-                                </div>
+                                    <div style={{ fontSize: 10, color: 'var(--text-muted)' }}>Объектов</div>
+                                </button>
 
                                 <div style={{ width: 1, height: 18, background: 'var(--border-light)' }} />
 
-                                <div
+                                <button
+                                    type="button"
                                     className="card-clickable"
                                     onClick={() => navigate(`/requests?client=${id}`)}
-                                    style={{ textAlign: 'center', padding: '0 6px', cursor: 'pointer' }}
+                                    style={{ textAlign: 'center', padding: '2px 8px', cursor: 'pointer', border: 'none', background: 'transparent' }}
                                 >
                                     <div style={{ fontSize: 13.5, fontWeight: 700, color: 'var(--text)', lineHeight: 1.2 }}>
                                         {myRequests.length}
                                     </div>
-                                    <div style={{ fontSize: 9.5, color: 'var(--text-muted)' }}>Запросов</div>
-                                </div>
+                                    <div style={{ fontSize: 10, color: 'var(--text-muted)' }}>Запросов</div>
+                                </button>
 
                                 {mySelectionItems.length > 0 && (
                                     <>
                                         <div style={{ width: 1, height: 18, background: 'var(--border-light)' }} />
-                                        <div
+                                        <button
+                                            type="button"
                                             className="card-clickable"
                                             onClick={() => {
                                                 const el = document.getElementById('client-selection-section');
                                                 if (el) el.scrollIntoView({ behavior: 'smooth' });
                                             }}
-                                            style={{ textAlign: 'center', padding: '0 6px', cursor: 'pointer' }}
+                                            style={{ textAlign: 'center', padding: '2px 8px', cursor: 'pointer', border: 'none', background: 'transparent' }}
                                             title={`В подборе: ${mySelectionItems.length} объектов`}
                                         >
                                             <div style={{ fontSize: 13.5, fontWeight: 700, color: '#7c3aed', lineHeight: 1.2 }}>
                                                 {mySelectionItems.length}
                                             </div>
-                                            <div style={{ fontSize: 9.5, color: 'var(--text-muted)' }}>Подбор</div>
-                                        </div>
+                                            <div style={{ fontSize: 10, color: 'var(--text-muted)' }}>Подбор</div>
+                                        </button>
                                     </>
                                 )}
 
                                 <div style={{ width: 1, height: 18, background: 'var(--border-light)' }} />
 
-                                <div
+                                <button
+                                    type="button"
                                     className="card-clickable"
                                     onClick={() => navigate('/tasks')}
-                                    style={{ textAlign: 'center', padding: '0 6px', cursor: 'pointer' }}
+                                    style={{ textAlign: 'center', padding: '2px 8px', cursor: 'pointer', border: 'none', background: 'transparent' }}
                                 >
                                     <div style={{ fontSize: 13.5, fontWeight: 700, color: 'var(--text)', lineHeight: 1.2 }}>
                                         {myDeals.length}
                                     </div>
-                                    <div style={{ fontSize: 9.5, color: 'var(--text-muted)' }}>Сделок</div>
-                                </div>
+                                    <div style={{ fontSize: 10, color: 'var(--text-muted)' }}>Сделок</div>
+                                </button>
 
                                 <div style={{ width: 1, height: 18, background: 'var(--border-light)' }} />
 
                                 <div
-                                    style={{ textAlign: 'center', padding: '0 6px' }}
+                                    style={{ textAlign: 'center', padding: '2px 8px' }}
                                     title={`${activeContracts.length} в работе, ${fulfilledContracts.length} исполнен`}
                                 >
-                                    <div style={{ fontSize: 13.5, fontWeight: 700, color: activeContracts.length > 0 ? '#10b981' : (fulfilledContracts.length > 0 ? '#0f766e' : 'var(--text-muted)'), lineHeight: 1.2 }}>
-                                        {activeContracts.length > 0 ? activeContracts.length : (fulfilledContracts.length > 0 ? `✓${fulfilledContracts.length}` : 0)}
+                                    <div style={{ fontSize: 13.5, fontWeight: 700, color: activeContracts.length > 0 ? '#059669' : 'var(--text-muted)', lineHeight: 1.2 }}>
+                                        {activeContracts.length > 0 ? activeContracts.length : (fulfilledContracts.length > 0 ? fulfilledContracts.length : 0)}
                                     </div>
-                                    <div style={{ fontSize: 9.5, color: 'var(--text-muted)' }}>АД</div>
+                                    <div style={{ fontSize: 10, color: 'var(--text-muted)' }}>АД</div>
                                 </div>
                             </div>
                         )}
@@ -1839,20 +1842,21 @@ export function DetailsPage() {
                                 alignItems: 'center',
                                 justifyContent: 'space-between',
                                 flexWrap: 'wrap',
-                                gap: 8,
-                                paddingTop: 8,
+                                gap: 10,
+                                paddingTop: 10,
                                 borderTop: '1px solid var(--border-light)'
                             }}>
-                                {/* 5 этапов воронки */}
+                                {/* Сегментированный переключатель этапа воронки */}
                                 <div style={{
-                                    display: 'flex',
-                                    gap: 4,
+                                    display: 'inline-flex',
+                                    gap: 2,
+                                    padding: 3,
+                                    borderRadius: 10,
+                                    background: 'var(--bg-light)',
+                                    border: '1px solid var(--border-light)',
                                     alignItems: 'center',
                                     flexWrap: 'wrap'
                                 }}>
-                                    <span style={{ fontSize: 10, fontWeight: 700, textTransform: 'uppercase', color: 'var(--text-muted)', letterSpacing: '0.04em', marginRight: 4 }}>
-                                        Воронка:
-                                    </span>
                                     {CLIENT_PIPELINE_STAGES.map(stage => {
                                         const isActiveStage = stage.id === currentStageId;
                                         return (
@@ -1865,26 +1869,18 @@ export function DetailsPage() {
                                                 style={{
                                                     display: 'inline-flex',
                                                     alignItems: 'center',
-                                                    gap: 4,
-                                                    padding: '3px 8px',
+                                                    padding: '4px 10px',
                                                     borderRadius: 8,
-                                                    fontSize: 11,
-                                                    fontWeight: isActiveStage ? 700 : 500,
-                                                    background: isActiveStage ? stage.badgeBg : 'var(--bg-light)',
+                                                    fontSize: 11.5,
+                                                    fontWeight: isActiveStage ? 600 : 500,
+                                                    background: isActiveStage ? 'var(--surface)' : 'transparent',
                                                     color: isActiveStage ? stage.textColor : 'var(--text-secondary)',
-                                                    border: isActiveStage ? `1.5px solid ${stage.color}` : '1px solid var(--border-light)',
+                                                    border: isActiveStage ? `1px solid ${stage.border}` : '1px solid transparent',
+                                                    boxShadow: isActiveStage ? '0 1px 2px rgba(0,0,0,0.05)' : 'none',
                                                     cursor: 'pointer',
                                                     transition: 'all 0.15s ease'
                                                 }}
                                             >
-                                                <span style={{
-                                                    width: 6,
-                                                    height: 6,
-                                                    borderRadius: '50%',
-                                                    background: isActiveStage ? stage.color : 'var(--text-muted)',
-                                                    opacity: isActiveStage ? 1 : 0.45,
-                                                    flexShrink: 0
-                                                }} />
                                                 <span>{stage.label}</span>
                                             </button>
                                         );
@@ -1892,36 +1888,36 @@ export function DetailsPage() {
                                 </div>
 
                                 {/* Быстрые действия */}
-                                <div style={{ display: 'flex', gap: 6, alignItems: 'center' }}>
+                                <div style={{ display: 'flex', gap: 6, alignItems: 'center', flexWrap: 'wrap' }}>
                                     <button
                                         type="button"
                                         className="card-clickable"
                                         onClick={() => openQuickModal('meeting')}
                                         style={{
-                                            display: 'inline-flex', alignItems: 'center', gap: 4,
-                                            padding: '4px 10px', borderRadius: 8,
-                                            background: 'rgba(124, 58, 237, 0.08)',
-                                            color: '#7c3aed',
-                                            border: '1px solid rgba(124, 58, 237, 0.25)',
-                                            fontSize: 11, fontWeight: 600, cursor: 'pointer'
+                                            display: 'inline-flex', alignItems: 'center', gap: 5,
+                                            padding: '5px 10px', borderRadius: 8,
+                                            background: 'var(--bg-light)',
+                                            color: 'var(--text)',
+                                            border: '1px solid var(--border-light)',
+                                            fontSize: 11.5, fontWeight: 600, cursor: 'pointer'
                                         }}
                                     >
-                                        <Calendar size={12} /> + Встреча
+                                        <Calendar size={12} color="var(--text-secondary)" /> Встреча
                                     </button>
                                     <button
                                         type="button"
                                         className="card-clickable"
                                         onClick={() => openQuickModal('call')}
                                         style={{
-                                            display: 'inline-flex', alignItems: 'center', gap: 4,
-                                            padding: '4px 10px', borderRadius: 8,
-                                            background: 'rgba(0, 82, 255, 0.08)',
-                                            color: 'var(--primary)',
-                                            border: '1px solid rgba(0, 82, 255, 0.25)',
-                                            fontSize: 11, fontWeight: 600, cursor: 'pointer'
+                                            display: 'inline-flex', alignItems: 'center', gap: 5,
+                                            padding: '5px 10px', borderRadius: 8,
+                                            background: 'var(--bg-light)',
+                                            color: 'var(--text)',
+                                            border: '1px solid var(--border-light)',
+                                            fontSize: 11.5, fontWeight: 600, cursor: 'pointer'
                                         }}
                                     >
-                                        <Phone size={12} /> + Звонок
+                                        <Phone size={12} color="var(--text-secondary)" /> Звонок
                                     </button>
                                     <button
                                         type="button"
@@ -1930,14 +1926,14 @@ export function DetailsPage() {
                                         title="Проверка благонадежности: ФССП (долги), МВД (паспорт), Федресурс (банкротство), ФНС и нотариат"
                                         style={{
                                             display: 'inline-flex', alignItems: 'center', gap: 5,
-                                            padding: '4px 10px', borderRadius: 8,
-                                            background: 'rgba(16, 185, 129, 0.08)',
-                                            color: '#059669',
-                                            border: '1px solid rgba(16, 185, 129, 0.28)',
-                                            fontSize: 11, fontWeight: 600, cursor: 'pointer'
+                                            padding: '5px 10px', borderRadius: 8,
+                                            background: 'var(--bg-light)',
+                                            color: 'var(--text)',
+                                            border: '1px solid var(--border-light)',
+                                            fontSize: 11.5, fontWeight: 600, cursor: 'pointer'
                                         }}
                                     >
-                                        <ShieldCheck size={12} /> Проверить в ФССП, МВД
+                                        <ShieldCheck size={12} color="#059669" /> ФССП, МВД
                                     </button>
                                     <button
                                         type="button"
@@ -1946,14 +1942,14 @@ export function DetailsPage() {
                                         title="Сгенерировать и отправить запрос отзыва клиенту"
                                         style={{
                                             display: 'inline-flex', alignItems: 'center', gap: 5,
-                                            padding: '4px 10px', borderRadius: 8,
-                                            background: 'rgba(245, 158, 11, 0.10)',
-                                            color: '#d97706',
-                                            border: '1px solid rgba(245, 158, 11, 0.28)',
-                                            fontSize: 11, fontWeight: 600, cursor: 'pointer'
+                                            padding: '5px 10px', borderRadius: 8,
+                                            background: 'var(--bg-light)',
+                                            color: 'var(--text)',
+                                            border: '1px solid var(--border-light)',
+                                            fontSize: 11.5, fontWeight: 600, cursor: 'pointer'
                                         }}
                                     >
-                                        <Star size={12} /> Запросить отзыв
+                                        <Star size={12} color="#d97706" /> Запросить отзыв
                                     </button>
                                     {isSellerOrLandlord && (
                                         <button
@@ -1962,15 +1958,15 @@ export function DetailsPage() {
                                             onClick={() => setIsLinkPropertyModalOpen(true)}
                                             title="Привязать объект недвижимости из базы"
                                             style={{
-                                                display: 'inline-flex', alignItems: 'center', gap: 4,
-                                                padding: '4px 10px', borderRadius: 8,
-                                                background: 'rgba(0, 82, 255, 0.08)',
-                                                color: 'var(--primary)',
-                                                border: '1px solid rgba(0, 82, 255, 0.25)',
-                                                fontSize: 11, fontWeight: 600, cursor: 'pointer'
+                                                display: 'inline-flex', alignItems: 'center', gap: 5,
+                                                padding: '5px 10px', borderRadius: 8,
+                                                background: 'var(--bg-light)',
+                                                color: 'var(--text)',
+                                                border: '1px solid var(--border-light)',
+                                                fontSize: 11.5, fontWeight: 600, cursor: 'pointer'
                                             }}
                                         >
-                                            <Link2 size={12} /> + Привязать объект
+                                            <Link2 size={12} color="var(--primary)" /> Привязать объект
                                         </button>
                                     )}
                                     {client.client_types?.includes('buyer') && (
@@ -1979,15 +1975,15 @@ export function DetailsPage() {
                                             className="card-clickable"
                                             onClick={() => navigate(`/requests/new?client=${id}`)}
                                             style={{
-                                                display: 'inline-flex', alignItems: 'center', gap: 4,
-                                                padding: '4px 10px', borderRadius: 8,
-                                                border: '1px solid rgba(217, 119, 6, 0.25)',
-                                                background: 'rgba(217, 119, 6, 0.08)',
-                                                color: '#b45309',
-                                                fontSize: 11, fontWeight: 600, cursor: 'pointer'
+                                                display: 'inline-flex', alignItems: 'center', gap: 5,
+                                                padding: '5px 10px', borderRadius: 8,
+                                                border: '1px solid var(--border-light)',
+                                                background: 'var(--bg-light)',
+                                                color: 'var(--text)',
+                                                fontSize: 11.5, fontWeight: 600, cursor: 'pointer'
                                             }}
                                         >
-                                            <Plus size={12} /> + Запрос
+                                            <Plus size={12} color="var(--primary)" /> Запрос
                                         </button>
                                     )}
                                 </div>
@@ -2016,21 +2012,9 @@ export function DetailsPage() {
                         }}>
                             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8 }}>
                                 <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                                    <div style={{
-                                        width: 32, height: 32, borderRadius: 10,
-                                        background: clientCrossServices.length > 0 ? 'rgba(2, 132, 199, 0.1)' : 'var(--bg-light)',
-                                        color: clientCrossServices.length > 0 ? '#0284c7' : 'var(--text-secondary)',
-                                        display: 'flex', alignItems: 'center', justifyContent: 'center'
-                                    }}>
-                                        <Briefcase size={16} />
-                                    </div>
-                                    <div>
-                                        <div style={{ fontSize: 14, fontWeight: 700, color: 'var(--text)' }}>
-                                            Кросс-услуги {clientCrossServices.length > 0 ? `(${clientCrossServices.length})` : ''}
-                                        </div>
-                                        <div style={{ fontSize: 11, color: 'var(--text-secondary)' }}>
-                                            Страхование, клининг, ремонт и доп. сервисы
-                                        </div>
+                                    <Briefcase size={16} color={clientCrossServices.length > 0 ? '#0284c7' : 'var(--text-secondary)'} />
+                                    <div style={{ fontSize: 14.5, fontWeight: 600, color: 'var(--text)' }}>
+                                        Кросс-услуги {clientCrossServices.length > 0 ? `(${clientCrossServices.length})` : ''}
                                     </div>
                                 </div>
                                 <button
@@ -2179,7 +2163,7 @@ export function DetailsPage() {
                                 padding: '4px 10px', borderRadius: 8, border: 'none',
                                 background: 'var(--primary)',
                                 color: '#fff', fontSize: 11, fontWeight: 600, cursor: 'pointer',
-                                boxShadow: '0 1px 4px rgba(0,82,255,0.15)'
+                                boxShadow: '0 1px 4px rgba(0,0,0,0.03)'
                             }}
                         >
                             <Plus size={12} /> {clientContracts.length > 0 ? 'Добавить' : 'Заключить договор'}
@@ -2215,7 +2199,7 @@ export function DetailsPage() {
                                     {clientAlerts.hasExpired 
                                         ? 'Внимание: есть истёкшие агентские договоры!' 
                                         : (clientAlerts.hasUrgentExpiring 
-                                            ? '🔔 Срочное напоминание: осталось менее 7 дней до окончания АД!' 
+                                            ? 'Срочное напоминание: осталось менее 7 дней до окончания АД!' 
                                             : 'Внимание: приближается окончание срока действия договора!')}
                                 </div>
                                 <div style={{ color: 'var(--text-secondary)' }}>
@@ -2387,7 +2371,7 @@ export function DetailsPage() {
                                                         padding: '5px 11px', borderRadius: 8, border: 'none',
                                                         background: 'linear-gradient(135deg, #10b981 0%, #059669 100%)',
                                                         color: '#fff', fontSize: 11, fontWeight: 600, cursor: 'pointer',
-                                                        boxShadow: '0 2px 5px rgba(16,185,129,0.2)'
+                                                        boxShadow: '0 1px 4px rgba(0,0,0,0.03)'
                                                     }}
                                                     title="Сформировать печатный документ"
                                                 >
@@ -2405,7 +2389,7 @@ export function DetailsPage() {
                                                                 padding: '4px 9px', borderRadius: 8, border: 'none',
                                                                 background: 'linear-gradient(135deg, #f59e0b 0%, #d97706 100%)',
                                                                 color: '#fff', fontSize: 10.5, fontWeight: 600, cursor: 'pointer',
-                                                                boxShadow: '0 2px 5px rgba(245,158,11,0.25)'
+                                                                boxShadow: '0 1px 4px rgba(0,0,0,0.03)'
                                                             }}
                                                             title="Переподписать новый агентский договор с клиентом"
                                                         >
@@ -3591,7 +3575,7 @@ export function DetailsPage() {
                                                 fontSize: 11, fontWeight: 600, cursor: 'pointer'
                                             }}
                                         >
-                                            <Plus size={12} /> + Объект
+                                            <Plus size={12} /> Объект
                                         </button>
                                     </div>
                                 </div>
@@ -3741,7 +3725,7 @@ export function DetailsPage() {
                                             }}
                                             title="Добавить объект в подбор клиенту"
                                         >
-                                            <Plus size={12} /> + Объект
+                                            <Plus size={12} /> Объект
                                         </button>
                                         <button
                                             type="button"
