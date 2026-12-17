@@ -25,6 +25,7 @@ export const CONTRACT_DURATION_OPTIONS = [
     { value: 3, label: '3 месяца (стандарт)' },
     { value: 6, label: '6 месяцев' },
     { value: 9, label: '9 месяцев' },
+    { value: 10, label: '10 месяцев' },
     { value: 12, label: '12 месяцев' }
 ];
 

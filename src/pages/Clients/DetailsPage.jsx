@@ -4543,7 +4543,7 @@ export function DetailsPage() {
                                             <span style={{ fontSize: 11, color: 'var(--text-muted)' }}>быстрый расчет окончания:</span>
                                         </div>
                                         <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
-                                            {[1, 2, 3, 6, 9, 12].map(m => {
+                                            {[1, 2, 3, 6, 9, 10, 12].map(m => {
                                                 const isSel = Number(contractForm.duration_months) === m;
                                                 return (
                                                     <button
