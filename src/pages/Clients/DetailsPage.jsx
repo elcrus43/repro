@@ -123,7 +123,13 @@ export function DetailsPage() {
     const clientContracts = useMemo(() => {
         if (!client) return [];
         const rawContracts = Array.isArray(client.agency_contracts) ? client.agency_contracts : [];
-        if (rawContracts.length > 0) return rawContracts;
+        if (rawContracts.length > 0) {
+            return rawContracts.map((c, idx) => (
+                c && !c.id
+                    ? { ...c, id: `legacy-item-${idx}-${c.contract_date || ''}-${c.type || ''}` }
+                    : c
+            ));
+        }
         if (client.has_agency_contract || client.agency_contract_date) {
             return [{
                 id: 'legacy-' + client.id,
@@ -633,6 +639,7 @@ export function DetailsPage() {
             type: c.type || 'АД Продажа',
             date: startDateStr || new Date().toISOString().split('T')[0],
             valid_until: endDateStr,
+            is_manual_valid_until: Boolean(c.is_manual_valid_until),
             duration_months: Number(c.duration_months) || DEFAULT_CONTRACT_DURATION_MONTHS,
             is_extended: Boolean(c.is_extended || c.extension_count > 0),
             property_id: c.property_id || '',
@@ -962,14 +969,16 @@ export function DetailsPage() {
 
         const coIds = Array.from(new Set([id, ...(contractForm.co_client_ids || []).map(String)]));
         const isMulti = coIds.length > 1;
-        const existingTarget = editingContractId ? clientContracts.find(c => c.id === editingContractId) : null;
+        const effectiveEditId = editingContractId || contractForm.id || null;
+        const existingTarget = effectiveEditId ? clientContracts.find(c => c.id === effectiveEditId) : null;
         const groupId = existingTarget?.group_id || (isMulti ? `group_${nanoid()}` : null);
         const nowIso = new Date().toISOString();
 
         const buildContractEntry = (base) => {
+            const baseId = base?.id && !String(base.id).startsWith('legacy-item-') ? base.id : nanoid();
             const next = {
                 ...(base || {}),
-                id: base?.id || nanoid(),
+                id: baseId,
                 contract_number: contractForm.contract_number ? contractForm.contract_number.trim() : '',
                 type: contractForm.type,
                 contract_date: dateIso,
@@ -996,8 +1005,8 @@ export function DetailsPage() {
         let updatedContracts;
         const renewingId = contractForm.renewing_contract_id || renewingContractId;
 
-        if (editingContractId) {
-            updatedContracts = clientContracts.map(c => (c.id === editingContractId ? buildContractEntry(c) : c));
+        if (effectiveEditId) {
+            updatedContracts = clientContracts.map(c => (c.id === effectiveEditId ? buildContractEntry(c) : c));
         } else if (renewingId) {
             const newEntry = buildContractEntry(null);
             newEntry.renewed_from_id = renewingId;
@@ -1080,7 +1089,8 @@ export function DetailsPage() {
         }
 
         setRenewingContractId(null);
-        toast.success(editingContractId ? 'Договор обновлен' : (renewingId ? 'Новый агентский договор заключен, прежний закрыт в архив' : (isMulti ? `Агентский договор добавлен для ${coIds.length} лиц` : 'Агентский договор добавлен')));
+        setEditingContractId(null);
+        toast.success(effectiveEditId ? 'Договор обновлен' : (renewingId ? 'Новый агентский договор заключен, прежний закрыт в архив' : (isMulti ? `Агентский договор добавлен для ${coIds.length} лиц` : 'Агентский договор добавлен')));
         setIsContractModalOpen(false);
     }
 
