@@ -1464,20 +1464,21 @@ export function DetailsPage() {
                                                 aria-label="Этап воронки"
                                                 value={currentStageId}
                                                 onChange={(e) => handlePipelineStageChange(e.target.value)}
-                                                style={{
-                                                    appearance: 'none',
-                                                    WebkitAppearance: 'none',
-                                                    padding: '3px 24px 3px 10px',
-                                                    borderRadius: 8,
-                                                    fontSize: 11.5,
-                                                    fontWeight: 600,
-                                                    color: selectColor,
-                                                    background: 'var(--bg-light)',
-                                                    border: `1px solid ${selectBorder}`,
-                                                    cursor: 'pointer',
-                                                    outline: 'none',
-                                                    lineHeight: '20px',
-                                                }}
+                                            style={{
+                                                appearance: 'none',
+                                                WebkitAppearance: 'none',
+                                                height: 28,
+                                                padding: '0 24px 0 10px',
+                                                borderRadius: 8,
+                                                fontSize: 12,
+                                                fontWeight: 600,
+                                                color: selectColor,
+                                                background: 'var(--bg-light)',
+                                                border: `1px solid ${selectBorder}`,
+                                                cursor: 'pointer',
+                                                outline: 'none',
+                                                lineHeight: '28px',
+                                            }}
                                             >
                                                 {CLIENT_PIPELINE_STAGES.map(stage => (
                                                     <option key={stage.id} value={stage.id}>
@@ -1522,7 +1523,7 @@ export function DetailsPage() {
                                             className="card-clickable"
                                             title="WhatsApp"
                                             style={{
-                                                width: 24, height: 24, borderRadius: 7,
+                                                width: 28, height: 28, borderRadius: 8,
                                                 background: 'rgba(34, 197, 94, 0.10)',
                                                 border: '1px solid rgba(34, 197, 94, 0.25)',
                                                 display: 'flex', alignItems: 'center', justifyContent: 'center',
@@ -1538,7 +1539,7 @@ export function DetailsPage() {
                                             className="card-clickable"
                                             title="Telegram"
                                             style={{
-                                                width: 24, height: 24, borderRadius: 7,
+                                                width: 28, height: 28, borderRadius: 8,
                                                 background: 'rgba(2, 132, 199, 0.10)',
                                                 border: '1px solid rgba(2, 132, 199, 0.25)',
                                                 display: 'flex', alignItems: 'center', justifyContent: 'center',
@@ -1568,7 +1569,7 @@ export function DetailsPage() {
                                             className="card-clickable"
                                             title="Мессенджер MAX (скопирует 10 цифр без +7 и откроет web.max.ru)"
                                             style={{
-                                                width: 24, height: 24, borderRadius: 7,
+                                                width: 28, height: 28, borderRadius: 8,
                                                 background: 'rgba(99, 102, 241, 0.12)',
                                                 border: '1px solid rgba(99, 102, 241, 0.30)',
                                                 display: 'flex', alignItems: 'center', justifyContent: 'center',
@@ -1589,11 +1590,11 @@ export function DetailsPage() {
                                             className="card-clickable"
                                             title="Синхронизировать с Google Контактами / скачать .vcf"
                                             style={{
-                                                height: 24, padding: '0 8px', borderRadius: 7,
+                                                height: 28, padding: '0 10px', borderRadius: 8,
                                                 background: 'rgba(0, 82, 255, 0.08)',
                                                 border: '1px solid rgba(0, 82, 255, 0.22)',
                                                 display: 'inline-flex', alignItems: 'center', gap: 4,
-                                                color: 'var(--primary)', fontSize: 11, fontWeight: 600,
+                                                color: 'var(--primary)', fontSize: 11.5, fontWeight: 600,
                                                 cursor: isSyncingContact ? 'wait' : 'pointer'
                                             }}
                                         >
@@ -1623,15 +1624,16 @@ export function DetailsPage() {
                                             display: 'inline-flex',
                                             alignItems: 'center',
                                             gap: 4,
-                                            padding: '2px 7px',
-                                            borderRadius: 7,
+                                            height: 28,
+                                            padding: '0 10px',
+                                            borderRadius: 8,
                                             background: clientBirthdayInfo?.isToday
                                                 ? '#d97706'
                                                 : (clientBirthdayInfo?.isSoon ? 'rgba(245, 158, 11, 0.12)' : 'var(--bg-light)'),
                                             border: clientBirthdayInfo?.isToday
                                                 ? '1px solid #d97706'
                                                 : (clientBirthdayInfo?.isSoon ? '1px solid rgba(245, 158, 11, 0.45)' : '1px solid var(--border-light)'),
-                                            fontSize: 11,
+                                            fontSize: 11.5,
                                             fontWeight: clientBirthdayInfo?.isToday || clientBirthdayInfo?.isSoon ? 600 : 500,
                                             color: clientBirthdayInfo?.isToday ? '#fff' : (clientBirthdayInfo?.isSoon ? '#b45309' : 'var(--text-secondary)'),
                                             cursor: 'pointer'
@@ -1829,11 +1831,11 @@ export function DetailsPage() {
                                     onClick={() => openQuickModal('meeting')}
                                     style={{
                                         display: 'inline-flex', alignItems: 'center', gap: 5,
-                                        padding: '6px 10px', borderRadius: 8,
+                                        padding: '0 11px', height: 30, borderRadius: 8,
                                         background: 'var(--bg-light)',
                                         color: 'var(--text)',
                                         border: 'none',
-                                        fontSize: 11.5, fontWeight: 600, cursor: 'pointer',
+                                        fontSize: 12, fontWeight: 600, cursor: 'pointer',
                                         whiteSpace: 'nowrap', flexShrink: 0
                                     }}
                                 >
@@ -1845,11 +1847,11 @@ export function DetailsPage() {
                                     onClick={() => openQuickModal('call')}
                                     style={{
                                         display: 'inline-flex', alignItems: 'center', gap: 5,
-                                        padding: '6px 10px', borderRadius: 8,
+                                        padding: '0 11px', height: 30, borderRadius: 8,
                                         background: 'var(--bg-light)',
                                         color: 'var(--text)',
                                         border: 'none',
-                                        fontSize: 11.5, fontWeight: 600, cursor: 'pointer',
+                                        fontSize: 12, fontWeight: 600, cursor: 'pointer',
                                         whiteSpace: 'nowrap', flexShrink: 0
                                     }}
                                 >
@@ -1863,11 +1865,11 @@ export function DetailsPage() {
                                         title="Привязать объект недвижимости из базы"
                                         style={{
                                             display: 'inline-flex', alignItems: 'center', gap: 5,
-                                            padding: '6px 10px', borderRadius: 8,
+                                            padding: '0 11px', height: 30, borderRadius: 8,
                                             background: 'var(--bg-light)',
                                             color: 'var(--text)',
                                             border: 'none',
-                                            fontSize: 11.5, fontWeight: 600, cursor: 'pointer',
+                                            fontSize: 12, fontWeight: 600, cursor: 'pointer',
                                             whiteSpace: 'nowrap', flexShrink: 0
                                         }}
                                     >
@@ -1881,11 +1883,11 @@ export function DetailsPage() {
                                         onClick={() => navigate(`/requests/new?client=${id}`)}
                                         style={{
                                             display: 'inline-flex', alignItems: 'center', gap: 5,
-                                            padding: '6px 10px', borderRadius: 8,
+                                            padding: '0 11px', height: 30, borderRadius: 8,
                                             border: 'none',
                                             background: 'var(--bg-light)',
                                             color: 'var(--text)',
-                                            fontSize: 11.5, fontWeight: 600, cursor: 'pointer',
+                                            fontSize: 12, fontWeight: 600, cursor: 'pointer',
                                             whiteSpace: 'nowrap', flexShrink: 0
                                         }}
                                     >
@@ -1899,11 +1901,11 @@ export function DetailsPage() {
                                     title="Проверка благонадежности: ФССП (долги), МВД (паспорт), Федресурс (банкротство), ФНС и нотариат"
                                     style={{
                                         display: 'inline-flex', alignItems: 'center', gap: 5,
-                                        padding: '6px 10px', borderRadius: 8,
+                                        padding: '0 11px', height: 30, borderRadius: 8,
                                         background: 'var(--bg-light)',
                                         color: 'var(--text)',
                                         border: 'none',
-                                        fontSize: 11.5, fontWeight: 600, cursor: 'pointer',
+                                        fontSize: 12, fontWeight: 600, cursor: 'pointer',
                                         whiteSpace: 'nowrap', flexShrink: 0
                                     }}
                                 >
@@ -1916,11 +1918,11 @@ export function DetailsPage() {
                                     title="Сгенерировать и отправить запрос отзыва клиенту"
                                     style={{
                                         display: 'inline-flex', alignItems: 'center', gap: 5,
-                                        padding: '6px 10px', borderRadius: 8,
+                                        padding: '0 11px', height: 30, borderRadius: 8,
                                         background: 'var(--bg-light)',
                                         color: 'var(--text)',
                                         border: 'none',
-                                        fontSize: 11.5, fontWeight: 600, cursor: 'pointer',
+                                        fontSize: 12, fontWeight: 600, cursor: 'pointer',
                                         whiteSpace: 'nowrap', flexShrink: 0
                                     }}
                                 >
@@ -2154,7 +2156,7 @@ export function DetailsPage() {
                             onClick={openAddContractModal}
                             style={{
                                 display: 'inline-flex', alignItems: 'center', gap: 4,
-                                height: 32, padding: '0 12px', borderRadius: 10, border: 'none',
+                                height: 30, padding: '0 12px', borderRadius: 8, border: 'none',
                                 background: 'var(--primary)',
                                 color: '#fff', fontSize: 12, fontWeight: 600, cursor: 'pointer',
                                 boxShadow: '0 1px 4px rgba(0,0,0,0.03)'
@@ -2310,10 +2312,10 @@ export function DetailsPage() {
                                                     onClick={() => handleCreateDocumentForContract(c)}
                                                     style={{
                                                         display: 'inline-flex', alignItems: 'center', gap: 4,
-                                                        height: 28, padding: '0 9px', borderRadius: 7,
+                                                        height: 30, padding: '0 11px', borderRadius: 8,
                                                         border: 'none',
                                                         background: 'var(--bg-light)',
-                                                        color: 'var(--text)', fontSize: 11, fontWeight: 600, cursor: 'pointer'
+                                                        color: 'var(--text)', fontSize: 12, fontWeight: 600, cursor: 'pointer'
                                                     }}
                                                     title="Сформировать печатный документ"
                                                 >
@@ -2324,7 +2326,7 @@ export function DetailsPage() {
                                                     className="card-clickable"
                                                     onClick={() => openEditContractModal(c)}
                                                     style={{
-                                                        width: 28, height: 28, borderRadius: 7,
+                                                        width: 30, height: 30, borderRadius: 8,
                                                         border: 'none', background: 'var(--bg-light)',
                                                         color: 'var(--text-secondary)', cursor: 'pointer',
                                                         display: 'inline-flex', alignItems: 'center', justifyContent: 'center'
@@ -2338,7 +2340,7 @@ export function DetailsPage() {
                                                     className="card-clickable"
                                                     onClick={() => handleDeleteContract(c.id)}
                                                     style={{
-                                                        width: 28, height: 28, borderRadius: 7,
+                                                        width: 30, height: 30, borderRadius: 8,
                                                         border: 'none', background: 'rgba(239, 68, 68, 0.07)',
                                                         color: '#ef4444', cursor: 'pointer',
                                                         display: 'inline-flex', alignItems: 'center', justifyContent: 'center'
@@ -2404,12 +2406,6 @@ export function DetailsPage() {
                                                             ({info.durationMonths} мес.)
                                                         </span>
                                                     )}
-                                                </div>
-                                            )}
-                                            {c.price > 0 && (
-                                                <div style={{ display: 'flex', alignItems: 'center', gap: 4 }}>
-                                                    <span style={{ color: 'var(--text-muted)' }}>Сумма:</span>
-                                                    <strong style={{ color: 'var(--text)' }}>{formatNumber(c.price)} ₽</strong>
                                                 </div>
                                             )}
                                             {c.commission && (
