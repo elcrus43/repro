@@ -79,7 +79,7 @@ export function PublicChatPage() {
       flexDirection: 'column',
       alignItems: 'center',
       padding: '16px 12px 32px',
-      fontFamily: "'Inter', sans-serif"
+      fontFamily: "'Medeo Sans', ui-sans-serif, sans-serif"
     }}>
       {/* Шапка страницы */}
       <header style={{

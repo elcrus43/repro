@@ -240,15 +240,22 @@ export function AppProvider({ children }) {
           console.error('[Profile load error]', profileErr);
           const fallback = {
             id: sessionUser.id,
-            full_name: sessionUser.user_metadata?.full_name || sessionUser.user_metadata?.name || 'Пользователь',
+            full_name: sessionUser.full_name || sessionUser.user_metadata?.full_name || sessionUser.user_metadata?.name || 'Пользователь',
             email: sessionUser.email,
-            phone: sessionUser.user_metadata?.phone || '',
-            agency_name: '',
-            role: 'realtor',
-            status: 'approved',
+            phone: sessionUser.phone ?? sessionUser.user_metadata?.phone ?? '',
+            agency_name: sessionUser.agency_name || '',
+            inn: sessionUser.inn ?? null,
+            passport_details: sessionUser.passport_details || {},
+            google_calendar_connected: Boolean(sessionUser.google_calendar_connected ?? sessionUser.google_refresh_token),
+            role: sessionUser.role || 'realtor',
+            status: sessionUser.status || 'approved',
           };
           dispatch({ type: 'SET_USER', user: fallback });
           sessionUserRef.current = fallback;
+          const { data: { session } } = await authService.getSession();
+          if (session?.access_token) {
+            initCalendarAuth(session.access_token, fallback.google_calendar_connected);
+          }
           await loadData(fallback);
           return;
         }
@@ -293,13 +300,33 @@ export function AppProvider({ children }) {
           return;
         }
 
-        const enriched = { ...profile, id: sessionUser.id };
-        dispatch({ type: 'SET_USER', user: { ...profile, email: sessionUser.email } });
+        const enriched = { ...profile, id: sessionUser.id, email: sessionUser.email };
+        dispatch({ type: 'SET_USER', user: enriched });
         sessionUserRef.current = enriched;
+
+        try {
+          const rawSession = localStorage.getItem('neon_session');
+          if (rawSession) {
+            const parsed = JSON.parse(rawSession);
+            if (parsed?.user) {
+              parsed.user = {
+                ...parsed.user,
+                ...enriched,
+                user_metadata: {
+                  ...(parsed.user.user_metadata || {}),
+                  full_name: enriched.full_name ?? parsed.user.user_metadata?.full_name ?? '',
+                  name: enriched.full_name ?? parsed.user.user_metadata?.name ?? '',
+                  phone: enriched.phone ?? parsed.user.user_metadata?.phone ?? '',
+                },
+              };
+              localStorage.setItem('neon_session', JSON.stringify(parsed));
+            }
+          }
+        } catch {}
 
         const { data: { session } } = await authService.getSession();
         if (session?.access_token) {
-          initCalendarAuth(session.access_token, !!profile.google_refresh_token);
+          initCalendarAuth(session.access_token, !!(profile.google_calendar_connected ?? profile.google_refresh_token));
         }
 
         await loadData(enriched);
@@ -309,7 +336,7 @@ export function AppProvider({ children }) {
       }
     }
 
-    // Глобальный страховочный таймаут вне init() — не может быть заблокирован await внутри init
+    // Глобальный страховочный таймаут вне init() - не может быть заблокирован await внутри init
     const hardTimeout = setTimeout(() => {
       console.warn('[Auth Hard Timeout] Force-stopping loader after 8s.');
       dispatch({ type: 'SET_LOADING', value: false });
@@ -326,7 +353,8 @@ export function AppProvider({ children }) {
 
         if (session?.user) {
           console.log('[Auth Init] User found:', session.user.id);
-          if (session.access_token) initCalendarAuth(session.access_token);
+          const hasGcal = session.user?.google_calendar_connected ?? session.user?.google_refresh_token;
+          if (session.access_token) initCalendarAuth(session.access_token, hasGcal !== undefined ? Boolean(hasGcal) : undefined);
           await loadProfileAndData(session.user);
         } else {
           console.log('[Auth Init] No session found, showing login page');
@@ -348,7 +376,8 @@ export function AppProvider({ children }) {
         sessionUserRef.current = null;
         dispatch({ type: 'LOGOUT' });
       } else if ((event === 'SIGNED_IN' || event === 'TOKEN_REFRESHED') && session?.user) {
-        if (session.access_token) initCalendarAuth(session.access_token);
+        const hasGcal = sessionUserRef.current?.google_calendar_connected ?? session.user?.google_calendar_connected ?? session.user?.google_refresh_token;
+        if (session.access_token) initCalendarAuth(session.access_token, hasGcal !== undefined ? Boolean(hasGcal) : undefined);
         if (!isInitial) await loadProfileAndData(session.user);
       }
     });
@@ -379,9 +408,9 @@ export function AppProvider({ children }) {
 }
 
 /**
- * CallLogSyncBridge — компонент, живущий внутри AppContext.Provider.
+ * CallLogSyncBridge - компонент, живущий внутри AppContext.Provider.
  * Вызывает useCallLogSync(), который использует useApp().
- * Рендерит null — нужен только для side-effects.
+ * Рендерит null - нужен только для side-effects.
  */
 function CallLogSyncBridge() {
   useCallLogSync();

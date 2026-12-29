@@ -1,0 +1,377 @@
+/* Кросс-услуги: компактный список в стандартном стиле приложения */
+
+.cs-page {
+  padding-bottom: 90px;
+}
+
+.cs-topbar {
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.cs-topbar-title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.cs-btn-new {
+  border-radius: var(--radius);
+  height: 36px;
+  padding: 0 14px;
+  font-size: 13px;
+  font-weight: 600;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+}
+
+.cs-content {
+  padding: 12px 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.cs-panel {
+  padding: 0;
+  overflow: hidden;
+}
+
+/* Компактная строка KPI */
+.cs-kpi-strip {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 18px;
+  padding: 10px 14px;
+  border-bottom: 1px solid var(--border);
+  background: var(--bg-light);
+  font-size: 12.5px;
+  color: var(--text-secondary);
+}
+
+.cs-kpi-item {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 5px;
+}
+
+.cs-kpi-value {
+  font-weight: 700;
+  color: var(--text);
+  font-size: 13.5px;
+}
+
+.cs-kpi-value--primary {
+  color: var(--primary);
+}
+
+/* Фильтры и поиск */
+.cs-filters-bar {
+  padding: 10px 14px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+}
+
+.cs-cat-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.cs-cat-tab {
+  padding: 6px 12px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--text-secondary);
+  font-size: 12.5px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+}
+
+.cs-cat-tab:hover {
+  background: var(--bg-light);
+  color: var(--text);
+}
+
+.cs-cat-tab.is-active {
+  background: var(--primary);
+  border-color: var(--primary);
+  color: #ffffff;
+}
+
+.cs-select {
+  padding: 6px 10px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--text);
+  font-size: 12.5px;
+  height: 32px;
+}
+
+.cs-search-wrap {
+  position: relative;
+  flex: 1 1 200px;
+  min-width: 170px;
+}
+
+.cs-search-icon {
+  position: absolute;
+  left: 10px;
+  top: 50%;
+  transform: translateY(-50%);
+  color: var(--text-muted);
+  pointer-events: none;
+}
+
+.cs-search-input {
+  width: 100%;
+  box-sizing: border-box;
+  height: 32px;
+  padding: 5px 10px 5px 30px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--text);
+  font-size: 12.5px;
+}
+
+/* Компактный список заявок */
+.cs-list {
+  padding: 0;
+  overflow: hidden;
+}
+
+.cs-empty {
+  padding: 32px 16px;
+  text-align: center;
+  color: var(--text-secondary);
+  font-size: 13px;
+}
+
+.cs-row {
+  display: grid;
+  grid-template-columns: minmax(130px, 170px) minmax(160px, 210px) 1fr auto auto auto;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 14px;
+  border-bottom: 1px solid var(--border);
+  transition: background 0.12s ease;
+}
+
+.cs-row:last-child {
+  border-bottom: none;
+}
+
+.cs-row:hover {
+  background: var(--bg-light);
+}
+
+.cs-row-service {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.cs-service-tag {
+  display: inline-block;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.cs-date {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text-secondary);
+}
+
+.cs-date--empty {
+  font-weight: 400;
+  color: var(--text-muted);
+}
+
+.cs-request-date-badge {
+  display: inline-block;
+  width: fit-content;
+  margin-top: 2px;
+  padding: 1px 6px;
+  border-radius: var(--radius-xs);
+  background: var(--primary-light);
+  color: var(--primary);
+  font-size: 10.5px;
+  font-weight: 600;
+}
+
+.cs-row-client {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  min-width: 0;
+}
+
+.cs-client-name {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.cs-client-link {
+  cursor: pointer;
+  color: var(--primary);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.cs-client-phone {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 11.5px;
+  color: var(--text-secondary);
+  text-decoration: none;
+}
+
+.cs-client-phone:hover {
+  color: var(--text);
+}
+
+.cs-row-details {
+  font-size: 12px;
+  color: var(--text-secondary);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  min-width: 0;
+}
+
+.cs-detail-sep {
+  margin: 0 6px;
+  color: var(--text-muted);
+}
+
+.cs-row-meta {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12px;
+  color: var(--text-secondary);
+  white-space: nowrap;
+}
+
+.cs-commission {
+  font-weight: 600;
+  color: var(--success);
+}
+
+.cs-att-count {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  color: var(--text-muted);
+  font-size: 11.5px;
+}
+
+.cs-status-select {
+  padding: 4px 8px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border);
+  font-size: 11.5px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.cs-row-actions {
+  display: flex;
+  gap: 5px;
+}
+
+.cs-icon-btn {
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border);
+  background: var(--bg-light);
+  color: var(--text-secondary);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: background 0.12s ease, color 0.12s ease;
+}
+
+.cs-icon-btn:hover {
+  background: var(--surface);
+  color: var(--text);
+}
+
+.cs-icon-btn--danger {
+  color: var(--danger);
+}
+
+@media (max-width: 900px) {
+  .cs-row {
+    grid-template-columns: 1fr auto;
+    gap: 6px 10px;
+    align-items: start;
+  }
+
+  .cs-row-service {
+    grid-column: 1;
+    flex-direction: row;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px 8px;
+  }
+
+  .cs-status-select {
+    grid-column: 2;
+    grid-row: 1;
+    justify-self: end;
+  }
+
+  .cs-row-client {
+    grid-column: 1 / -1;
+  }
+
+  .cs-row-details {
+    grid-column: 1 / -1;
+    white-space: normal;
+  }
+
+  .cs-row-meta {
+    grid-column: 1;
+  }
+
+  .cs-row-actions {
+    grid-column: 2;
+    justify-self: end;
+  }
+}
+
+@media (max-width: 540px) {
+  .cs-content {
+    padding: 10px 12px;
+  }
+}

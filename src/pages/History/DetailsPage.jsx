@@ -118,7 +118,7 @@ export function DetailsPage() {
                         {(showing.client_feedback || showing.feedback_comment) && (
                             <div style={{ 
                                 marginTop: 8, padding: 20, borderRadius: 24, background: 'var(--bg-light)',
-                                borderLeft: '4px solid var(--primary)'
+                                border: '1px solid var(--border)'
                             }}>
                                 <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 8 }}>
                                     <MessageSquare size={16} color="var(--primary)" />

@@ -18,6 +18,7 @@ import { findDuplicateClients } from '../../utils/clientDuplicate';
 import { formatPhone, stripPhone } from '../../utils/format';
 import { ExtensionInstallModal } from '../../components/ExtensionInstallModal';
 import { PriceInput } from '../../components/PriceInput';
+import { triggerSiteSync } from '../../lib/siteSync';
 import { 
     ChevronLeft, MapPin, Home, Layers, DollarSign, FileText, 
     Camera, Check, Info, Sparkles, Building, Trash2, 
@@ -310,6 +311,7 @@ export function FormPage() {
         minor_owners: false,
         docs_ready: false,
         seeking_alternative: false,
+        publish_on_site: false,
         apartments_count: null,
         has_elevator: null,
         elevator_type: 'none',
@@ -320,6 +322,7 @@ export function FormPage() {
         management_company: '',
         cadastral_number: '',
         urgency: 'medium',
+        description: '',
         notes: '',
         movable_property: '',
         images: [],
@@ -723,6 +726,9 @@ export function FormPage() {
             const newProperty = { ...finalForm, id: nanoid(), created_at: new Date().toISOString() };
             dispatch({ type: 'ADD_PROPERTY', property: newProperty });
             toast.success('Объект добавлен');
+        }
+        if (finalForm.publish_on_site || existing?.publish_on_site) {
+            triggerSiteSync(900);
         }
         navigate(-1);
     };
@@ -2336,6 +2342,11 @@ export function FormPage() {
                         <ToggleChip label="Несоверш. собств." value={form.minor_owners} onChange={v => setF('minor_owners', v)} />
                         <ToggleChip label="Документы готовы" value={form.docs_ready} onChange={v => setF('docs_ready', v)} />
                         <ToggleChip label="Альтернатива" value={form.seeking_alternative} onChange={v => setF('seeking_alternative', v)} />
+                        <ToggleChip label="Публиковать на yelchugin.ru" value={!!form.publish_on_site} onChange={v => setF('publish_on_site', v)} />
+                    </div>
+                    <div className="form-group" style={{ marginBottom: 0, marginTop: 4 }}>
+                        <label className="form-label" style={{ fontWeight: 500, fontSize: 12, color: 'var(--text-secondary)', marginBottom: 4 }}>Текст объявления</label>
+                        <textarea className="form-textarea" rows={5} value={form.description ?? ''} onChange={e => setF('description', e.target.value)} placeholder="Публичный текст объявления для площадок и сайта yelchugin.ru..." style={{ borderRadius: 12, resize: 'vertical', fontSize: 13 }} />
                     </div>
                     <div className="form-group" style={{ marginBottom: 0, marginTop: 4 }}>
                         <label className="form-label" style={{ fontWeight: 500, fontSize: 12, color: 'var(--text-secondary)', marginBottom: 4 }}>Заметки риэлтора</label>

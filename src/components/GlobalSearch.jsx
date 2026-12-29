@@ -89,7 +89,6 @@ export function GlobalSearch({ placeholder = 'Сквозной поиск...', s
                         padding: '0 30px 0 36px',
                         background: 'transparent',
                         border: 'none',
-                        outline: 'none',
                         fontSize: 13,
                         color: 'var(--text)',
                         borderRadius: 12

@@ -72,17 +72,17 @@ export default function RemindersPage() {
 
   const groups = useMemo(() => [
     {
-      label: '🔴 Просрочено',
+      label: 'Просрочено',
       color: '#ef4444',
       items: myTasks.filter(t => toLocalDateStr(t.due_date) < today && t.status !== 'done'),
     },
     {
-      label: '📅 Сегодня',
+      label: 'Сегодня',
       color: '#f59e0b',
       items: myTasks.filter(t => toLocalDateStr(t.due_date) === today && t.status !== 'done'),
     },
     {
-      label: '⏰ Завтра',
+      label: 'Завтра',
       color: '#3b82f6',
       items: myTasks.filter(t => toLocalDateStr(t.due_date) === tomorrow && t.status !== 'done'),
     },
@@ -92,7 +92,7 @@ export default function RemindersPage() {
       items: myTasks.filter(t => toLocalDateStr(t.due_date) > tomorrow && t.status !== 'done'),
     },
     {
-      label: '✓ Выполнено',
+      label: 'Выполнено',
       color: '#10b981',
       items: myTasks.filter(t => t.status === 'done').slice(0, 5),
     },

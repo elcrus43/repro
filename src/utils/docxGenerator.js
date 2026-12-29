@@ -43,6 +43,15 @@ function fmtDate(dateStr) {
     return d.toLocaleDateString('ru-RU', { year: 'numeric', month: 'long', day: 'numeric' });
 }
 
+function fmtContractDate(dateStr) {
+    if (!dateStr) return '«___» ___________ 20___ г.';
+    const d = new Date(dateStr);
+    if (isNaN(d.getTime())) return '«___» ___________ 20___ г.';
+    const parts = d.toLocaleDateString('ru-RU', { year: 'numeric', month: 'long', day: '2-digit' }).split(' ');
+    if (parts.length < 3) return fmtDate(dateStr);
+    return `«${parts[0]}» ${parts.slice(1).join(' ')}`;
+}
+
 function fmtPrice(price) {
     if (!price && price !== 0) return '________________________';
     const num = Number(String(price).replace(/\D/g, ''));
@@ -880,8 +889,8 @@ export function buildYussBuy1Contract(data) {
     const commWords = cleanComm > 0 ? `(${numberToWordsRu(cleanComm)})` : '________________________________________________________________________________________________';
 
     const rawEndDate = data.contractEndDate || deal?.contract_end_date;
-    const contractEndDate = rawEndDate ? fmtDate(rawEndDate) : '__________________________г.';
-    const todayStr = fmtDate(deal?.deal_date || new Date().toISOString());
+    const contractEndDate = rawEndDate ? fmtContractDate(rawEndDate) : '__________________________г.';
+    const todayStr = fmtContractDate(deal?.deal_date || new Date().toISOString());
 
     const agentRuns = [
         arialRun(' и '),
@@ -893,7 +902,7 @@ export function buildYussBuy1Contract(data) {
 
     const bodyChildren = [
         arialPara([arialBold('Агентский договор')], { alignment: AlignmentType.CENTER, afterPt: 6 }),
-        buildCityDateDocxTable('Город Киров, Кировская область', `«${todayStr}»`, { afterPt: 8, font: ARIAL_FONT, size: ARIAL_SIZE }),
+        buildCityDateDocxTable('Город Киров, Кировская область', todayStr, { afterPt: 8, font: ARIAL_FONT, size: ARIAL_SIZE }),
 
         ...buildAgencyPrincipalsPreambleDocx(principals, data, { variant: 'standard', agentRuns }),
 
@@ -1022,8 +1031,8 @@ export function buildAgencySale1Contract(data) {
 
     // Срок действия договора (п. 5.1)
     const rawEndDate = data.contractEndDate || deal?.contract_end_date;
-    const contractEndDate = rawEndDate ? fmtDate(rawEndDate) : '__________________________г.';
-    const todayStr = fmtDate(deal?.deal_date || new Date().toISOString());
+    const contractEndDate = rawEndDate ? fmtContractDate(rawEndDate) : '__________________________г.';
+    const todayStr = fmtContractDate(deal?.deal_date || new Date().toISOString());
 
     const propertyTable = new Table({
         width: { size: 100, type: WidthType.PERCENTAGE },
@@ -1075,7 +1084,7 @@ export function buildAgencySale1Contract(data) {
 
     const bodyChildren = [
         arialPara([arialBold('Агентский договор')], { alignment: AlignmentType.CENTER, afterPt: 6 }),
-        buildCityDateDocxTable('Город Киров, Кировская область', `«${todayStr}»`, { afterPt: 8, font: ARIAL_FONT, size: ARIAL_SIZE }),
+        buildCityDateDocxTable('Город Киров, Кировская область', todayStr, { afterPt: 8, font: ARIAL_FONT, size: ARIAL_SIZE }),
 
         ...buildAgencyPrincipalsPreambleDocx(principals, data, { variant: 'standard', agentRuns }),
 
@@ -1219,8 +1228,8 @@ export function buildAgencyRentLandlord1Contract(data) {
 
     // Срок действия договора (п. 5.1)
     const rawEndDate = data.contractEndDate || deal?.contract_end_date;
-    const contractEndDate = rawEndDate ? fmtDate(rawEndDate) : '__________________ г.';
-    const todayStr = fmtDate(deal?.deal_date || new Date().toISOString());
+    const contractEndDate = rawEndDate ? fmtContractDate(rawEndDate) : '__________________ г.';
+    const todayStr = fmtContractDate(deal?.deal_date || new Date().toISOString());
 
     const propertyTable = new Table({
         width: { size: 100, type: WidthType.PERCENTAGE },
@@ -1272,7 +1281,7 @@ export function buildAgencyRentLandlord1Contract(data) {
 
     const bodyChildren = [
         arialPara([arialBold('Агентский договор')], { alignment: AlignmentType.CENTER, afterPt: 6 }),
-        buildCityDateDocxTable('Город Киров, Кировская область', `«${todayStr}»`, { afterPt: 8, font: ARIAL_FONT, size: ARIAL_SIZE }),
+        buildCityDateDocxTable('Город Киров, Кировская область', todayStr, { afterPt: 8, font: ARIAL_FONT, size: ARIAL_SIZE }),
 
         ...buildAgencyPrincipalsPreambleDocx(principals, data, { variant: 'rent_landlord', agentRuns }),
 
@@ -1400,13 +1409,13 @@ function buildSaleContract(data) {
     const cadastral = fmt(property?.cadastral_number);
     const area = fmt(property?.area_total);
     const price = deal?.price || property?.price;
-    const dealDate = fmtDate(deal?.deal_date);
+    const dealDate = fmtContractDate(deal?.deal_date);
     const realtorName = fmt(realtor?.full_name);
     const agency = fmt(agencyName || realtor?.agency_name);
 
     return [
         para([boldRun('ДОГОВОР КУПЛИ-ПРОДАЖИ НЕДВИЖИМОСТИ')], { alignment: AlignmentType.CENTER }),
-        buildCityDateDocxTable('г. Москва', `«${dealDate}»`, { afterPt: 6, font: FONT, size: FONT_SIZE }),
+        buildCityDateDocxTable('г. Москва', dealDate, { afterPt: 6, font: FONT, size: FONT_SIZE }),
         para(''),
         para([
             normalRun('Мы, нижеподписавшиеся:'),
@@ -1467,13 +1476,13 @@ function buildRentContract(data) {
     const tenantPassport = fmtPassport(tenant);
     const address = fmt(property?.address || property?.city);
     const price = deal?.price || property?.price;
-    const dealDate = fmtDate(deal?.deal_date);
+    const dealDate = fmtContractDate(deal?.deal_date);
     const realtorName = fmt(realtor?.full_name);
     const agency = fmt(agencyName || realtor?.agency_name);
 
     return [
         para([boldRun('ДОГОВОР АРЕНДЫ ЖИЛОГО ПОМЕЩЕНИЯ')], { alignment: AlignmentType.CENTER }),
-        buildCityDateDocxTable('г. Москва', `«${dealDate}»`, { afterPt: 6, font: FONT, size: FONT_SIZE }),
+        buildCityDateDocxTable('г. Москва', dealDate, { afterPt: 6, font: FONT, size: FONT_SIZE }),
         para(''),
         para([
             normalRun('Гр. '),
@@ -1529,7 +1538,7 @@ export function buildHandoverAct(data) {
     const sellerPassport = fmtPassport(seller);
     const buyerPassport = fmtPassport(buyer);
     const address = fmt(property?.address || property?.city);
-    const actDate = fmtDate(data.actDate || deal?.handover_date || deal?.deal_date || new Date().toISOString());
+    const actDate = fmtContractDate(data.actDate || deal?.handover_date || deal?.deal_date || new Date().toISOString());
     const movableProperty = fmt(data.movableProperty || property?.movable_property, '__________________________________________________________________________________________');
     const sellerShort = toShortName(seller?.full_name);
     const buyerShort = toShortName(buyer?.full_name);
@@ -1690,10 +1699,10 @@ export function buildServicesRent3PartyContract(data) {
     const rp = realtor?.passport_details || {};
     const deal = data.deal;
 
-    const dealDate = fmtDate(deal?.deal_date || data.contractDate || new Date().toISOString());
+    const dealDate = fmtContractDate(deal?.deal_date || data.contractDate || new Date().toISOString());
     const rawEndDate = data.contractEndDate || deal?.contract_end_date;
-    const contractEndDate = rawEndDate ? fmtDate(rawEndDate) : '«___» ____________ 20___ г.';
-    const actDate = data.actDate ? fmtDate(data.actDate) : dealDate;
+    const contractEndDate = rawEndDate ? fmtContractDate(rawEndDate) : '«___» ____________ 20___ г.';
+    const actDate = data.actDate ? fmtContractDate(data.actDate) : dealDate;
     const contractNumber = data.deal?.contract_number || data.contractNumber || '________';
 
     // Реквизиты Исполнителя 2 (из профиля или generatorData)
@@ -1743,7 +1752,7 @@ export function buildServicesRent3PartyContract(data) {
 
     return [
         para([boldRun('ДОГОВОР ОКАЗАНИЯ УСЛУГ')], { alignment: AlignmentType.CENTER, afterPt: 10 }),
-        buildCityDateDocxTable('Город Киров, Кировская область', `«${dealDate}»`, { afterPt: 10, font: FONT, size: FONT_SIZE }),
+        buildCityDateDocxTable('Город Киров, Кировская область', dealDate, { afterPt: 10, font: FONT, size: FONT_SIZE }),
         para([
             boldRun('Индивидуальный предприниматель Муравьева Юлия Анатольевна'),
             normalRun(', ИНН 434560366213, ОГРН 323784700414782, адрес фактического местонахождения: 610000, Кировская область, г. Киров, ул. Ленина, д. 89, помещение 4; р/сч 40802810400005970330 в АО «Тинькофф Банк», БИК 044525974, к/сч 30101810145250000974, с одной стороны, именуемая в дальнейшем '),
@@ -1865,9 +1874,9 @@ export function buildServicesRent3PartyContract(data) {
 
         // АКТ ВЫПОЛНЕННЫХ РАБОТ
         para([boldRun('АКТ ВЫПОЛНЕННЫХ РАБОТ')], { alignment: AlignmentType.CENTER, afterPt: 4, beforePt: 18 }),
-        para([normalRun(`К ДОГОВОРУ № ${contractNumber} от «${dealDate}»`)], { alignment: AlignmentType.CENTER, afterPt: 10 }),
-        buildCityDateDocxTable('г. Киров', `«${actDate}»`, { afterPt: 8, font: FONT, size: FONT_SIZE }),
-        para(`1. Мы, нижеподписавшиеся, составили настоящий акт по факту завершения услуг по Договору об оказании услуг. Исполнители выполнили в полном объеме свои обязательства согласно Договору об оказании услуг № ${contractNumber} от «${dealDate}».`, { indent: true, afterPt: 4 }),
+        para([normalRun(`К ДОГОВОРУ № ${contractNumber} от ${dealDate}`)], { alignment: AlignmentType.CENTER, afterPt: 10 }),
+        buildCityDateDocxTable('г. Киров', actDate, { afterPt: 8, font: FONT, size: FONT_SIZE }),
+        para(`1. Мы, нижеподписавшиеся, составили настоящий акт по факту завершения услуг по Договору об оказании услуг. Исполнители выполнили в полном объеме свои обязательства согласно Договору об оказании услуг № ${contractNumber} от ${dealDate}.`, { indent: true, afterPt: 4 }),
         para('2. Заказчик считает услуги полностью выполненными и претензий к сроку выполнения, полноте и качеству услуг не имеет.', { indent: true, afterPt: 4 }),
         para('3. Настоящий акт является основанием для оплаты Заказчиком вознаграждения Исполнителю 1 и Исполнителю 2.', { indent: true, afterPt: 16 }),
 
@@ -1977,10 +1986,10 @@ export function buildKeyHandoverAct(data) {
     if (rawActDate) {
         const dt = new Date(rawActDate);
         if (!isNaN(dt.getTime())) {
-            const day = dt.getDate();
-            const month = dt.toLocaleDateString('ru-RU', { month: 'long' });
-            const year = dt.getFullYear();
-            actDateFormatted = `«${day}» ${month} ${year} года`;
+            const parts = dt.toLocaleDateString('ru-RU', { day: '2-digit', month: 'long', year: 'numeric' }).split(' ');
+            actDateFormatted = parts.length >= 3
+                ? `«${parts[0]}» ${parts[1]} ${parts[2]} года`
+                : `«${dt.getDate()}» ${dt.toLocaleDateString('ru-RU', { month: 'long' })} ${dt.getFullYear()} года`;
         }
     }
 

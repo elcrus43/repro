@@ -1,4 +1,5 @@
 import React from 'react';
+import { AlertTriangle } from 'lucide-react';
 import { logError } from '../utils/logger';
 
 /**
@@ -57,16 +58,25 @@ export class ErrorBoundary extends React.Component {
           textAlign: 'center',
         }}>
           <div style={{
-            fontSize: '56px',
+            width: 56,
+            height: 56,
+            borderRadius: 16,
+            background: 'var(--danger-light, #fef2f2)',
+            color: 'var(--danger, #dc2626)',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
             marginBottom: '16px',
-          }}>⚠️</div>
+          }} aria-hidden="true">
+            <AlertTriangle size={28} />
+          </div>
 
           <h1 style={{ fontSize: '22px', fontWeight: 700, marginBottom: '8px' }}>
-            Что-то пошло не так
+            Не удалось отобразить раздел
           </h1>
 
           <p style={{ color: 'var(--text-muted)', marginBottom: '24px', maxWidth: '400px' }}>
-            Произошла непредвиденная ошибка. Попробуйте обновить страницу или нажмите «Попробовать снова».
+            Обновите страницу или нажмите «Попробовать снова». Если ошибка повторится, откройте другой раздел меню.
           </p>
 
           {/* Детали ошибки - видны ТОЛЬКО в режиме разработки */}

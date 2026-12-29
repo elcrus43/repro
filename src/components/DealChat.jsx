@@ -552,7 +552,7 @@ export function DealChat({ dealId, side, currentUser, title, accentColor, token 
           style={{
             flex: 1, border: 'none', background: '#f1f5f9',
             borderRadius: 18, padding: '8px 14px', fontSize: 13,
-            fontFamily: 'inherit', resize: 'none', outline: 'none',
+            fontFamily: 'inherit', resize: 'none',
             color: '#0f172a', lineHeight: 1.4,
             minHeight: 36, maxHeight: 90,
           }}

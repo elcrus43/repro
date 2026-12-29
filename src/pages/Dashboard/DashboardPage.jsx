@@ -6,13 +6,15 @@ import {
     Sparkles, Users, Home, Search, Target, ArrowRight, Cake,
     Check, Calendar, Clock, Phone, Plus, AlertCircle, CheckCircle2, ChevronRight,
     ChevronLeft, Pencil, Trash2, X, Handshake, FileCheck, UserPlus,
-    FileText, AlertTriangle, RotateCw
+    FileText, AlertTriangle, RotateCw, Briefcase
 } from 'lucide-react';
 import { hasPassedDealStage, isDealTypeCompatible } from '../../utils/matching';
 import { nanoid } from '../../utils/nanoid';
 import { toLocalISOString, parseLocalDateTime, formatPhone, stripPhone } from '../../utils/format';
 import { GlobalSearch } from '../../components/GlobalSearch';
+import { CrossServiceModal } from '../../components/CrossServiceModal';
 import { getClientContractAlerts, getContractStatusInfo, formatContractDate } from '../../utils/contractTerms';
+import { getCrossServiceTemplate, getCrossServiceDate, buildCrossServicePlannerItems } from '../../data/crossServices';
 
 export function DashboardPage() {
     const { state, dispatch } = useApp();
@@ -327,8 +329,10 @@ export function DashboardPage() {
             }
         });
 
-        return [...taskItems, ...showingItems, ...dealItems];
-    }, [state.tasks, state.showings, state.deals, state.properties, state.currentUser?.role, state.currentUser?.id]);
+        const crossServiceItems = buildCrossServicePlannerItems(state.crossServices, { isAdmin, userId });
+
+        return [...taskItems, ...showingItems, ...dealItems, ...crossServiceItems];
+    }, [state.tasks, state.showings, state.deals, state.crossServices, state.properties, state.currentUser?.role, state.currentUser?.id]);
 
     const dayTaskCounts = useMemo(() => {
         const counts = {};
@@ -387,7 +391,18 @@ export function DashboardPage() {
     // Выполнение задачи в 1 клик
     const handleToggleTask = (item, e) => {
         e?.stopPropagation();
-        if (item.isDeal) {
+        if (item.isCrossService) {
+            const nextStatus = item.isDone ? 'in_progress' : 'completed';
+            dispatch({
+                type: 'UPDATE_CROSS_SERVICE',
+                item: { ...item.raw, status: nextStatus },
+            });
+            if (nextStatus === 'completed') {
+                toast.success('✓ Услуга оформлена!');
+            } else {
+                toast.info('Услуга возвращена в работу');
+            }
+        } else if (item.isDeal) {
             if (item.isDeposit) {
                 const nextPaid = !item.isDone;
                 dispatch({
@@ -529,7 +544,13 @@ export function DashboardPage() {
         });
     };
 
+    const [crossServiceModalItem, setCrossServiceModalItem] = useState(null);
+
     const handleOpenEditModal = (item) => {
+        if (item.isCrossService) {
+            setCrossServiceModalItem(item.raw);
+            return;
+        }
         let localDue = '';
         if (item.rawDate) {
             localDue = toLocalISOString(item.rawDate);
@@ -681,6 +702,17 @@ export function DashboardPage() {
 
     const handleDeleteTaskModal = (itemOrId, isShowing) => {
         const id = typeof itemOrId === 'string' ? itemOrId : itemOrId?.id;
+        if (typeof itemOrId === 'object' && itemOrId?.isCrossService) {
+            if (!window.confirm('Удалить эту заявку на услугу?')) {
+                return;
+            }
+            const csId = itemOrId.crossServiceId || itemOrId.raw?.id;
+            if (csId) {
+                dispatch({ type: 'DELETE_CROSS_SERVICE', id: csId });
+                toast.success('Заявка удалена');
+            }
+            return;
+        }
         const isDeal = typeof itemOrId === 'object' ? itemOrId?.isDeal : (isShowing === 'deal');
         const showing = typeof itemOrId === 'object' ? itemOrId?.isShowing : isShowing;
         const isDeposit = typeof itemOrId === 'object' ? itemOrId?.isDeposit : taskModal.isDeposit;
@@ -752,6 +784,10 @@ export function DashboardPage() {
             case 'document':
             case 'Документы':
                 return { icon: <Clock size={13} />, label: 'Документы', color: '#ec4899', bg: 'rgba(236, 72, 153, 0.1)' };
+            case 'cross_service':
+                return { icon: <Briefcase size={13} />, label: 'Услуга', color: '#475569', bg: 'rgba(71, 85, 105, 0.1)' };
+            case 'cross_service_request':
+                return { icon: <FileText size={13} />, label: 'Заявка', color: '#2563eb', bg: 'rgba(37, 99, 235, 0.1)' };
             default:
                 return { icon: <Calendar size={13} />, label: type || 'Дело', color: '#6366f1', bg: 'rgba(99, 102, 241, 0.1)' };
         }
@@ -790,7 +826,7 @@ export function DashboardPage() {
                 // Дата ДР в этом году
                 const thisYear = new Date(today.getFullYear(), bDate.getMonth(), bDate.getDate());
                 let daysLeft = Math.round((thisYear - today) / (1000 * 60 * 60 * 24));
-                // Если ДР уже прошёл в этом году — берём следующий
+                // Если ДР уже прошёл в этом году - берём следующий
                 if (daysLeft < 0) {
                     const nextYear = new Date(today.getFullYear() + 1, bDate.getMonth(), bDate.getDate());
                     daysLeft = Math.round((nextYear - today) / (1000 * 60 * 60 * 24));
@@ -810,49 +846,51 @@ export function DashboardPage() {
 
     return (
         <div className="page fade-in" style={{ background: 'var(--bg)' }}>
-            {/* Premium Header — Open Design */}
+            {/* Compact Single-Row Workspace Header */}
             <div className="topbar" style={{ 
-                padding: '24px 20px 12px', 
-                flexDirection: 'column', 
-                alignItems: 'stretch', 
-                gap: 8, 
+                padding: '14px 16px 8px', 
+                flexDirection: 'row', 
+                alignItems: 'center', 
+                justifyContent: 'space-between',
+                gap: 12, 
                 height: 'auto', 
                 borderBottom: 'none', 
                 background: 'transparent', 
                 backdropFilter: 'none', 
-                position: 'relative' 
+                position: 'relative',
+                flexWrap: 'wrap'
             }}>
-                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 16, flexWrap: 'wrap' }}>
-                    <div className="fade-in" style={{ animationDelay: '0.1s', flexShrink: 0 }}>
-                        <h1 className="font-oswald" style={{ fontSize: 26, fontWeight: 300, color: 'var(--text)', lineHeight: 1.1, letterSpacing: '-0.02em' }}>
-                            Привет, {user.full_name?.split(' ')[1] || user.full_name?.split(' ')[0] || user.full_name}!
-                        </h1>
-                        <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginTop: 6 }}>
-                            <div style={{ 
-                                padding: '4px 10px', fontSize: 10, fontWeight: 400, letterSpacing: '0.05em',
-                                background: 'var(--primary-light)', color: 'var(--primary)', borderRadius: 10, display: 'flex', alignItems: 'center', gap: 6
-                            }}>
-                                <Target size={12} /> 
-                                {user.agency_name || 'Частный риэлтор'}
-                            </div>
-                        </div>
+                <div style={{ flexShrink: 0, minWidth: 0 }}>
+                    <h1 style={{ fontSize: 'var(--text-h)', fontWeight: 600, color: 'var(--text)', lineHeight: 1.15, letterSpacing: '-0.02em', margin: 0 }}>
+                        {user.full_name?.split(' ')[1] || user.full_name?.split(' ')[0] || user.full_name}
+                    </h1>
+                    <div style={{ fontSize: 'var(--text-xs)', color: 'var(--text-muted)', marginTop: 2 }}>
+                        {user.agency_name || 'Частный риелтор'}
                     </div>
-                    <div style={{ display: 'flex', alignItems: 'center', gap: 12, flex: '1 1 auto', justifyContent: 'flex-end', minWidth: 0 }}>
-                        <GlobalSearch style={{ maxWidth: 340 }} />
-                        <div className="card-clickable" style={{
-                            width: 40, height: 40, borderRadius: 12,
-                            background: 'linear-gradient(135deg, var(--primary) 0%, #003db3 100%)', 
+                </div>
+                <div style={{ display: 'flex', alignItems: 'center', gap: 10, flex: '1 1 220px', justifyContent: 'flex-end', minWidth: 0 }}>
+                    <GlobalSearch style={{ maxWidth: 340 }} />
+                    <button
+                        type="button"
+                        aria-label="Открыть профиль"
+                        className="card-clickable"
+                        style={{
+                            width: 38, height: 38, borderRadius: 12,
+                            background: 'var(--primary)', 
                             color: 'white',
                             display: 'flex', alignItems: 'center', justifyContent: 'center',
-                            fontSize: 14, fontWeight: 400,
-                            boxShadow: '0 8px 16px rgba(0, 82, 255, 0.2)',
-                            border: '2px solid white',
+                            fontSize: 'var(--text-sm)', fontWeight: 600,
+                            boxShadow: 'var(--shadow-xs)',
+                            border: '1px solid var(--border-light)',
                             fontFamily: "'Medeo Sans', ui-sans-serif, sans-serif",
-                            flexShrink: 0
-                        }} onClick={() => navigate('/profile')}>
-                            {user.full_name?.split(' ').map(n => n[0]).join('')}
-                        </div>
-                    </div>
+                            flexShrink: 0,
+                            padding: 0,
+                            cursor: 'pointer'
+                        }}
+                        onClick={() => navigate('/profile')}
+                    >
+                        {user.full_name?.split(' ').map(n => n[0]).join('')}
+                    </button>
                 </div>
             </div>
 
@@ -868,7 +906,8 @@ export function DashboardPage() {
                     boxShadow: '0 2px 8px rgba(0,0,0,0.02)',
                 }}>
                     {/* Клиенты */}
-                    <div
+                    <button
+                        type="button"
                         onClick={() => navigate('/clients')}
                         style={{
                             display: 'flex',
@@ -877,7 +916,10 @@ export function DashboardPage() {
                             justifyContent: 'center',
                             cursor: 'pointer',
                             padding: '4px 2px',
+                            border: 'none',
                             borderRight: '1px solid var(--border-light)',
+                            background: 'transparent',
+                            fontFamily: 'inherit',
                         }}
                     >
                         <div style={{
@@ -889,16 +931,17 @@ export function DashboardPage() {
                         }}>
                             <Users size={14} />
                         </div>
-                        <div className="font-oswald" style={{ fontSize: 17, fontWeight: 500, color: 'var(--text)', lineHeight: 1 }}>
+                        <div className="tabular-nums" style={{ fontSize: 'var(--text-body)', fontWeight: 600, color: 'var(--text)', lineHeight: 1.1 }}>
                             {myClients.length}
                         </div>
-                        <div style={{ fontSize: 10, color: 'var(--text-muted)', fontWeight: 500, marginTop: 2 }}>
+                        <div style={{ fontSize: 'var(--text-xs)', color: 'var(--text-muted)', fontWeight: 500, marginTop: 2 }}>
                             Клиенты
                         </div>
-                    </div>
+                    </button>
 
                     {/* Объекты */}
-                    <div
+                    <button
+                        type="button"
                         onClick={() => navigate('/properties')}
                         style={{
                             display: 'flex',
@@ -907,7 +950,10 @@ export function DashboardPage() {
                             justifyContent: 'center',
                             cursor: 'pointer',
                             padding: '4px 2px',
+                            border: 'none',
                             borderRight: '1px solid var(--border-light)',
+                            background: 'transparent',
+                            fontFamily: 'inherit',
                         }}
                     >
                         <div style={{
@@ -919,16 +965,17 @@ export function DashboardPage() {
                         }}>
                             <Home size={14} />
                         </div>
-                        <div className="font-oswald" style={{ fontSize: 17, fontWeight: 500, color: 'var(--text)', lineHeight: 1 }}>
+                        <div className="tabular-nums" style={{ fontSize: 'var(--text-body)', fontWeight: 600, color: 'var(--text)', lineHeight: 1.1 }}>
                             {myProperties.length}
                         </div>
-                        <div style={{ fontSize: 10, color: 'var(--text-muted)', fontWeight: 500, marginTop: 2 }}>
+                        <div style={{ fontSize: 'var(--text-xs)', color: 'var(--text-muted)', fontWeight: 500, marginTop: 2 }}>
                             Объекты
                         </div>
-                    </div>
+                    </button>
 
                     {/* Запросы */}
-                    <div
+                    <button
+                        type="button"
                         onClick={() => navigate('/requests')}
                         style={{
                             display: 'flex',
@@ -937,7 +984,10 @@ export function DashboardPage() {
                             justifyContent: 'center',
                             cursor: 'pointer',
                             padding: '4px 2px',
+                            border: 'none',
                             borderRight: '1px solid var(--border-light)',
+                            background: 'transparent',
+                            fontFamily: 'inherit',
                         }}
                     >
                         <div style={{
@@ -949,16 +999,17 @@ export function DashboardPage() {
                         }}>
                             <Search size={14} />
                         </div>
-                        <div className="font-oswald" style={{ fontSize: 17, fontWeight: 500, color: 'var(--text)', lineHeight: 1 }}>
+                        <div className="tabular-nums" style={{ fontSize: 'var(--text-body)', fontWeight: 600, color: 'var(--text)', lineHeight: 1.1 }}>
                             {myRequests.length}
                         </div>
-                        <div style={{ fontSize: 10, color: 'var(--text-muted)', fontWeight: 500, marginTop: 2 }}>
+                        <div style={{ fontSize: 'var(--text-xs)', color: 'var(--text-muted)', fontWeight: 500, marginTop: 2 }}>
                             Запросы
                         </div>
-                    </div>
+                    </button>
 
                     {/* Совпадения */}
-                    <div
+                    <button
+                        type="button"
                         onClick={() => navigate('/matches')}
                         style={{
                             display: 'flex',
@@ -967,7 +1018,10 @@ export function DashboardPage() {
                             justifyContent: 'center',
                             cursor: 'pointer',
                             padding: '4px 2px',
+                            border: 'none',
                             borderRight: '1px solid var(--border-light)',
+                            background: 'transparent',
+                            fontFamily: 'inherit',
                         }}
                     >
                         <div style={{
@@ -979,16 +1033,17 @@ export function DashboardPage() {
                         }}>
                             <Sparkles size={14} />
                         </div>
-                        <div className="font-oswald" style={{ fontSize: 17, fontWeight: 500, color: myMatches.length > 0 ? '#d97706' : 'var(--text)', lineHeight: 1 }}>
+                        <div className="tabular-nums" style={{ fontSize: 'var(--text-h)', fontWeight: 700, color: myMatches.length > 0 ? '#d97706' : 'var(--text)', lineHeight: 1 }}>
                             {myMatches.length}
                         </div>
-                        <div style={{ fontSize: 10, color: 'var(--text-muted)', fontWeight: 500, marginTop: 2 }}>
+                        <div style={{ fontSize: 'var(--text-xs)', color: 'var(--text-secondary)', fontWeight: 600, marginTop: 2 }}>
                             Матчи
                         </div>
-                    </div>
+                    </button>
 
                     {/* Сделки (завершенные) */}
-                    <div
+                    <button
+                        type="button"
                         onClick={() => navigate('/tasks?filter=closed')}
                         title={`Завершенные сделки: ${myClosedDeals.length}`}
                         style={{
@@ -998,6 +1053,9 @@ export function DashboardPage() {
                             justifyContent: 'center',
                             cursor: 'pointer',
                             padding: '4px 2px',
+                            border: 'none',
+                            background: 'transparent',
+                            fontFamily: 'inherit',
                         }}
                     >
                         <div style={{
@@ -1009,13 +1067,13 @@ export function DashboardPage() {
                         }}>
                             <CheckCircle2 size={14} />
                         </div>
-                        <div className="font-oswald" style={{ fontSize: 17, fontWeight: 500, color: myClosedDeals.length > 0 ? '#10b981' : 'var(--text)', lineHeight: 1 }}>
+                        <div className="tabular-nums" style={{ fontSize: 'var(--text-body)', fontWeight: 600, color: myClosedDeals.length > 0 ? '#10b981' : 'var(--text)', lineHeight: 1.1 }}>
                             {myClosedDeals.length}
                         </div>
-                        <div style={{ fontSize: 10, color: 'var(--text-muted)', fontWeight: 500, marginTop: 2 }}>
+                        <div style={{ fontSize: 'var(--text-xs)', color: 'var(--text-muted)', fontWeight: 500, marginTop: 2 }}>
                             Сделки
                         </div>
-                    </div>
+                    </button>
                 </div>
 
                 {/* Elevated Planner Card (Week / Month) */}
@@ -2252,6 +2310,14 @@ export function DashboardPage() {
                         </div>
                     </div>
                 </div>
+            )}
+            {crossServiceModalItem && (
+                <CrossServiceModal
+                    isOpen={Boolean(crossServiceModalItem)}
+                    initialItem={crossServiceModalItem}
+                    initialServiceType={crossServiceModalItem.service_type}
+                    onClose={() => setCrossServiceModalItem(null)}
+                />
             )}
         </div>
     );

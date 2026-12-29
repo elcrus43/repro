@@ -44,6 +44,9 @@ export function getApiBaseUrl() {
  * @param {string} [originOverride] принудительный origin
  */
 export function buildApiUrl(endpoint, originOverride = null) {
+  if (typeof endpoint === 'string' && /^https?:\/\//i.test(endpoint)) {
+    return endpoint;
+  }
   const cleanEndpoint = endpoint.startsWith('/') ? endpoint : `/${endpoint}`;
   if (originOverride) {
     return `${originOverride.replace(/\/$/, '')}${cleanEndpoint}`;

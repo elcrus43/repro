@@ -1,7 +1,7 @@
 import React, { useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
-  Plus, Search, Copy, Pencil, Trash2, Phone, User, Paperclip, Briefcase, Filter
+  Plus, Search, Pencil, Trash2, Phone, User, Paperclip, Briefcase, Filter
 } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
 import { useToastContext } from '../../components/Toast';
@@ -12,11 +12,21 @@ import {
   CROSS_SERVICE_CATEGORIES,
   CROSS_SERVICE_STATUSES,
   getCrossServiceTemplate,
-  getCrossServiceStatusMeta,
+  getCrossServiceDate,
+  getCrossServiceRequestDate,
   buildCrossServiceSearchText,
-  formatCrossServiceShareText,
 } from '../../data/crossServices';
 import { formatPhone, formatNumber, stripPhone } from '../../utils/format';
+import './CrossServicesPage.css';
+
+const CALM_STATUS_STYLES = {
+  new: { color: '#475569', bg: '#f1f5f9' },
+  in_progress: { color: '#854d0e', bg: '#fef9c3' },
+  awaiting_payment: { color: '#5b4b7a', bg: '#f3f0f8' },
+  completed: { color: '#36684f', bg: '#ecf4ef' },
+  executed: { color: '#1e6b52', bg: '#e6f4ee' },
+  cancelled: { color: '#64748b', bg: '#f1f5f9' },
+};
 
 export function CrossServicesPage() {
   const { state, dispatch } = useApp();
@@ -26,6 +36,7 @@ export function CrossServicesPage() {
   const [category, setCategory] = useState('all');
   const [statusFilter, setStatusFilter] = useState('all');
   const [serviceFilter, setServiceFilter] = useState('all');
+  const [sortBy, setSortBy] = useState('request_desc');
   const [search, setSearch] = useState('');
   const [modalState, setModalState] = useState({ open: false, item: null, serviceType: 'rentier_insurance' });
 
@@ -39,7 +50,7 @@ export function CrossServicesPage() {
     const list = Array.isArray(state.crossServices) ? state.crossServices : [];
     const q = search.trim().toLowerCase();
 
-    return list.filter(item => {
+    const filtered = list.filter(item => {
       const tpl = getCrossServiceTemplate(item.service_type);
       if (category !== 'all' && tpl.category !== category) return false;
       if (statusFilter !== 'all' && item.status !== statusFilter) return false;
@@ -51,24 +62,34 @@ export function CrossServicesPage() {
       }
       return true;
     });
-  }, [state.crossServices, category, statusFilter, serviceFilter, search, clientsById]);
+
+    return [...filtered].sort((a, b) => {
+      if (sortBy === 'service_asc' || sortBy === 'service_desc') {
+        const da = getCrossServiceDate(a)?.dateStr || '';
+        const db = getCrossServiceDate(b)?.dateStr || '';
+        if (!da && !db) return 0;
+        if (!da) return 1;
+        if (!db) return -1;
+        return sortBy === 'service_asc' ? da.localeCompare(db) : db.localeCompare(da);
+      }
+      const ra = getCrossServiceRequestDate(a) || '';
+      const rb = getCrossServiceRequestDate(b) || '';
+      if (ra !== rb) {
+        return sortBy === 'request_asc' ? ra.localeCompare(rb) : rb.localeCompare(ra);
+      }
+      const ca = a.created_at || '';
+      const cb = b.created_at || '';
+      return sortBy === 'request_asc' ? ca.localeCompare(cb) : cb.localeCompare(ca);
+    });
+  }, [state.crossServices, category, statusFilter, serviceFilter, search, sortBy, clientsById]);
 
   const stats = useMemo(() => {
     const all = Array.isArray(state.crossServices) ? state.crossServices : [];
     const active = all.filter(i => ['new', 'in_progress', 'awaiting_payment'].includes(i.status)).length;
-    const completed = all.filter(i => i.status === 'completed').length;
+    const completed = all.filter(i => i.status === 'completed' || i.status === 'executed').length;
     const totalCommission = all.reduce((sum, i) => sum + (Number(i.commission) || 0), 0);
     return { total: all.length, active, completed, totalCommission };
   }, [state.crossServices]);
-
-  const handleCopy = async (item) => {
-    try {
-      await navigator.clipboard.writeText(formatCrossServiceShareText(item));
-      toast.success('Заявка скопирована');
-    } catch {
-      toast.error('Не удалось скопировать');
-    }
-  };
 
   const handleDelete = async (item) => {
     const tpl = getCrossServiceTemplate(item.service_type);
@@ -86,11 +107,11 @@ export function CrossServicesPage() {
   };
 
   return (
-    <div className="page fade-in" style={{ paddingBottom: 100 }}>
+    <div className="page fade-in cs-page">
       {/* Topbar */}
-      <div className="topbar" style={{ justifyContent: 'space-between', gap: 12 }}>
-        <div style={{ display: 'flex', alignItems: 'center', gap: 10, minWidth: 0 }}>
-          <Briefcase size={20} color="var(--primary)" />
+      <div className="topbar cs-topbar">
+        <div className="cs-topbar-title">
+          <Briefcase size={18} color="var(--primary)" />
           <span className="topbar-title font-oswald" style={{ textTransform: 'uppercase', letterSpacing: '0.04em' }}>
             Кросс-услуги
           </span>
@@ -98,282 +119,228 @@ export function CrossServicesPage() {
         <GlobalSearch className="list-topbar-search" />
         <button
           type="button"
-          className="btn btn-primary"
+          className="btn btn-primary cs-btn-new"
           onClick={() => setModalState({ open: true, item: null, serviceType: 'rentier_insurance' })}
-          style={{ borderRadius: 12, height: 38, padding: '0 14px', fontSize: 13, fontWeight: 600, display: 'inline-flex', alignItems: 'center', gap: 6, flexShrink: 0 }}
         >
-          <Plus size={16} /> Новая заявка
+          <Plus size={15} /> Новая заявка
         </button>
       </div>
 
-      <div className="page-content" style={{ padding: '16px 20px', display: 'flex', flexDirection: 'column', gap: 16 }}>
-        {/* KPI Strip */}
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(140px, 1fr))', gap: 10 }}>
-          <div className="card" style={{ padding: '12px 16px', borderRadius: 16 }}>
-            <div style={{ fontSize: 11, color: 'var(--text-secondary)', fontWeight: 600 }}>Всего заявок</div>
-            <div style={{ fontSize: 22, fontWeight: 700, color: 'var(--text)' }}>{stats.total}</div>
+      <div className="page-content cs-content">
+        {/* Сводка и фильтры */}
+        <div className="card cs-panel">
+          <div className="cs-kpi-strip">
+            <span className="cs-kpi-item">
+              Всего: <span className="cs-kpi-value">{stats.total}</span>
+            </span>
+            <span className="cs-kpi-item">
+              В работе: <span className="cs-kpi-value">{stats.active}</span>
+            </span>
+            <span className="cs-kpi-item">
+              Оформлено: <span className="cs-kpi-value">{stats.completed}</span>
+            </span>
+            <span className="cs-kpi-item">
+              Комиссия: <span className="cs-kpi-value cs-kpi-value--primary">{formatNumber(stats.totalCommission)} ₽</span>
+            </span>
           </div>
-          <div className="card" style={{ padding: '12px 16px', borderRadius: 16 }}>
-            <div style={{ fontSize: 11, color: 'var(--text-secondary)', fontWeight: 600 }}>В работе</div>
-            <div style={{ fontSize: 22, fontWeight: 700, color: '#f59e0b' }}>{stats.active}</div>
-          </div>
-          <div className="card" style={{ padding: '12px 16px', borderRadius: 16 }}>
-            <div style={{ fontSize: 11, color: 'var(--text-secondary)', fontWeight: 600 }}>Оформлено</div>
-            <div style={{ fontSize: 22, fontWeight: 700, color: '#10b981' }}>{stats.completed}</div>
-          </div>
-          <div className="card" style={{ padding: '12px 16px', borderRadius: 16 }}>
-            <div style={{ fontSize: 11, color: 'var(--text-secondary)', fontWeight: 600 }}>Комиссия</div>
-            <div style={{ fontSize: 22, fontWeight: 700, color: 'var(--primary)' }}>{formatNumber(stats.totalCommission)} ₽</div>
+
+          <div className="cs-filters-bar">
+            <div className="cs-cat-tabs">
+              {CROSS_SERVICE_CATEGORIES.map(c => (
+                <button
+                  key={c.id}
+                  type="button"
+                  className={`cs-cat-tab ${category === c.id ? 'is-active' : ''}`}
+                  onClick={() => setCategory(c.id)}
+                >
+                  {c.label}
+                </button>
+              ))}
+            </div>
+
+            <select
+              className="cs-select"
+              value={serviceFilter}
+              onChange={e => setServiceFilter(e.target.value)}
+            >
+              <option value="all">Все типы услуг</option>
+              {CROSS_SERVICE_TEMPLATES.map(t => (
+                <option key={t.id} value={t.id}>{t.shortTitle}</option>
+              ))}
+            </select>
+
+            <select
+              className="cs-select"
+              value={statusFilter}
+              onChange={e => setStatusFilter(e.target.value)}
+            >
+              <option value="all">Все статусы</option>
+              {CROSS_SERVICE_STATUSES.map(s => (
+                <option key={s.id} value={s.id}>{s.label}</option>
+              ))}
+            </select>
+
+            <select
+              className="cs-select"
+              value={sortBy}
+              onChange={e => setSortBy(e.target.value)}
+              title="Сортировка"
+            >
+              <option value="request_desc">По дате заявки (новые)</option>
+              <option value="request_asc">По дате заявки (старые)</option>
+              <option value="service_asc">По дате приемки / услуги (ближайшие)</option>
+              <option value="service_desc">По дате приемки / услуги (поздние)</option>
+            </select>
+
+            <div className="cs-search-wrap">
+              <Search size={14} className="cs-search-icon" />
+              <input
+                type="text"
+                className="cs-search-input"
+                value={search}
+                onChange={e => setSearch(e.target.value)}
+                placeholder="Поиск по ФИО, телефону, ГРЗ, адресу..."
+              />
+            </div>
           </div>
         </div>
 
-        {/* Быстрый запуск по шаблонам */}
-        <div className="card" style={{ padding: '14px 16px', borderRadius: 18 }}>
-          <div style={{ fontSize: 12, fontWeight: 700, color: 'var(--text-secondary)', marginBottom: 10, textTransform: 'uppercase', letterSpacing: '0.04em' }}>
-            Быстро создать заявку по форме
-          </div>
-          <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
-            {CROSS_SERVICE_TEMPLATES.map(t => (
-              <button
-                key={t.id}
-                type="button"
-                onClick={() => setModalState({ open: true, item: null, serviceType: t.id })}
-                style={{
-                  padding: '6px 12px',
-                  borderRadius: 10,
-                  border: `1px solid ${t.color}33`,
-                  background: `${t.color}12`,
-                  color: t.color,
-                  fontSize: 12,
-                  fontWeight: 600,
-                  cursor: 'pointer',
-                }}
-              >
-                + {t.shortTitle}
-              </button>
-            ))}
-          </div>
-        </div>
-
-        {/* Фильтры и поиск */}
-        <div style={{ display: 'flex', flexWrap: 'wrap', gap: 10, alignItems: 'center' }}>
-          <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
-            {CROSS_SERVICE_CATEGORIES.map(c => (
-              <button
-                key={c.id}
-                type="button"
-                onClick={() => setCategory(c.id)}
-                style={{
-                  padding: '7px 14px',
-                  borderRadius: 10,
-                  border: category === c.id ? '1px solid var(--primary)' : '1px solid var(--border)',
-                  background: category === c.id ? 'var(--primary)' : 'var(--surface)',
-                  color: category === c.id ? '#fff' : 'var(--text)',
-                  fontSize: 12.5,
-                  fontWeight: 600,
-                  cursor: 'pointer',
-                }}
-              >
-                {c.label}
-              </button>
-            ))}
-          </div>
-
-          <select
-            value={serviceFilter}
-            onChange={e => setServiceFilter(e.target.value)}
-            style={{
-              padding: '7px 12px', borderRadius: 10, border: '1px solid var(--border)',
-              background: 'var(--surface)', color: 'var(--text)', fontSize: 12.5,
-            }}
-          >
-            <option value="all">Все типы услуг</option>
-            {CROSS_SERVICE_TEMPLATES.map(t => (
-              <option key={t.id} value={t.id}>{t.shortTitle}</option>
-            ))}
-          </select>
-
-          <select
-            value={statusFilter}
-            onChange={e => setStatusFilter(e.target.value)}
-            style={{
-              padding: '7px 12px', borderRadius: 10, border: '1px solid var(--border)',
-              background: 'var(--surface)', color: 'var(--text)', fontSize: 12.5,
-            }}
-          >
-            <option value="all">Все статусы</option>
-            {CROSS_SERVICE_STATUSES.map(s => (
-              <option key={s.id} value={s.id}>{s.label}</option>
-            ))}
-          </select>
-
-          <div style={{ position: 'relative', flex: '1 1 220px', minWidth: 180 }}>
-            <Search size={15} style={{ position: 'absolute', left: 10, top: '50%', transform: 'translateY(-50%)', color: 'var(--text-muted)' }} />
-            <input
-              type="text"
-              value={search}
-              onChange={e => setSearch(e.target.value)}
-              placeholder="Поиск по ФИО, телефону, ГРЗ, адресу..."
-              style={{
-                width: '100%', boxSizing: 'border-box', padding: '8px 12px 8px 32px',
-                borderRadius: 10, border: '1px solid var(--border)',
-                background: 'var(--surface)', color: 'var(--text)', fontSize: 13,
-              }}
-            />
-          </div>
-        </div>
-
-        {/* Список заявок */}
-        {items.length === 0 ? (
-          <div className="card" style={{ padding: '40px 20px', textAlign: 'center', borderRadius: 20, color: 'var(--text-secondary)' }}>
-            <Filter size={28} style={{ opacity: 0.4, marginBottom: 8 }} />
-            <div style={{ fontWeight: 600, fontSize: 15, color: 'var(--text)' }}>Заявок пока нет</div>
-            <div style={{ fontSize: 13, marginTop: 4 }}>Нажмите «Новая заявка» или выберите шаблон услуги выше</div>
-          </div>
-        ) : (
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(320px, 1fr))', gap: 14 }}>
-            {items.map(item => {
+        {/* Компактный список заявок */}
+        <div className="card cs-list">
+          {items.length === 0 ? (
+            <div className="cs-empty">
+              <Filter size={22} style={{ opacity: 0.35, marginBottom: 6 }} />
+              <div style={{ fontWeight: 600, fontSize: 14, color: 'var(--text)' }}>Заявок пока нет</div>
+              <div style={{ fontSize: 12.5, marginTop: 3 }}>Нажмите «Новая заявка» или выберите шаблон услуги выше</div>
+            </div>
+          ) : (
+            items.map(item => {
               const tpl = getCrossServiceTemplate(item.service_type);
-              const st = getCrossServiceStatusMeta(item.status);
+              const statusStyle = CALM_STATUS_STYLES[item.status] || CALM_STATUS_STYLES.new;
               const linkedClient = item.client_id ? clientsById.get(item.client_id) : null;
               const displayName = item.client_name || linkedClient?.full_name || 'Клиент не указан';
               const displayPhone = item.client_phone || linkedClient?.phone || '';
               const attCount = Array.isArray(item.attachments) ? item.attachments.length : 0;
+              const serviceDateInfo = getCrossServiceDate(item);
+              const requestDateStr = getCrossServiceRequestDate(item);
+              const serviceDateFormatted = serviceDateInfo
+                ? new Date(`${serviceDateInfo.dateStr}T00:00:00`).toLocaleDateString('ru-RU')
+                : '';
+              const requestDateFormatted = requestDateStr
+                ? new Date(`${requestDateStr}T00:00:00`).toLocaleDateString('ru-RU')
+                : '';
+
+              const detailParts = [];
+              tpl.fields.slice(0, 4).forEach(f => {
+                if (['client_name', 'owner_name', 'client_phone', 'owner_phone', 'acceptance_date'].includes(f.key)) return;
+                const v = item.details?.[f.key];
+                if (!v) return;
+                if (f.key === 'property_type' || f.key === 'address') {
+                  detailParts.push(String(v));
+                } else {
+                  detailParts.push(`${f.label}: ${v}`);
+                }
+              });
+              if (item.notes) detailParts.push(item.notes);
 
               return (
-                <div
-                  key={item.id}
-                  className="card"
-                  style={{
-                    padding: 16,
-                    borderRadius: 18,
-                    display: 'flex',
-                    flexDirection: 'column',
-                    gap: 10,
-                    borderLeft: `4px solid ${tpl.color}`,
-                  }}
-                >
-                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 8 }}>
-                    <span style={{
-                      padding: '3px 9px', borderRadius: 8, fontSize: 11, fontWeight: 700,
-                      background: `${tpl.color}16`, color: tpl.color,
-                    }}>
-                      {tpl.shortTitle}
-                    </span>
-
-                    <select
-                      value={item.status || 'new'}
-                      onChange={e => handleStatusChange(item, e.target.value)}
-                      style={{
-                        padding: '3px 8px', borderRadius: 8, border: 'none',
-                        background: st.bg, color: st.color, fontSize: 11, fontWeight: 700, cursor: 'pointer',
-                      }}
-                    >
-                      {CROSS_SERVICE_STATUSES.map(s => (
-                        <option key={s.id} value={s.id}>{s.label}</option>
-                      ))}
-                    </select>
+                <div key={item.id} className="cs-row">
+                  <div className="cs-row-service">
+                    <span className="cs-service-tag" title={tpl.title}>{tpl.shortTitle}</span>
+                    {serviceDateFormatted ? (
+                      <span className="cs-date">{serviceDateFormatted}</span>
+                    ) : (
+                      <span className="cs-date cs-date--empty">Дата не указана</span>
+                    )}
+                    {requestDateFormatted && (
+                      <span className="cs-request-date-badge" title="Дата заявки">
+                        Заявка: {requestDateFormatted}
+                      </span>
+                    )}
                   </div>
 
-                  <div>
-                    <div style={{ display: 'flex', alignItems: 'center', gap: 6, fontWeight: 700, fontSize: 15, color: 'var(--text)' }}>
-                      <User size={14} color="var(--text-secondary)" />
+                  <div className="cs-row-client">
+                    <div className="cs-client-name">
+                      <User size={12} color="var(--text-muted)" style={{ flexShrink: 0 }} />
                       {linkedClient ? (
                         <span
+                          className="cs-client-link"
                           onClick={() => navigate(`/clients/${linkedClient.id}`)}
-                          style={{ cursor: 'pointer', color: 'var(--primary)', textDecoration: 'underline' }}
                         >
                           {displayName}
                         </span>
                       ) : (
-                        <span>{displayName}</span>
+                        <span style={{ overflow: 'hidden', textOverflow: 'ellipsis' }}>{displayName}</span>
                       )}
                     </div>
                     {displayPhone && (
-                      <a
-                        href={`tel:+${stripPhone(displayPhone)}`}
-                        style={{ display: 'inline-flex', alignItems: 'center', gap: 5, fontSize: 12.5, color: 'var(--text-secondary)', textDecoration: 'none', marginTop: 3 }}
-                      >
-                        <Phone size={12} /> {formatPhone(displayPhone)}
+                      <a href={`tel:+${stripPhone(displayPhone)}`} className="cs-client-phone">
+                        <Phone size={11} /> {formatPhone(displayPhone)}
                       </a>
                     )}
                   </div>
 
-                  {/* Краткие ключевые поля */}
-                  <div style={{ fontSize: 12, color: 'var(--text-secondary)', display: 'flex', flexDirection: 'column', gap: 3 }}>
-                    {tpl.fields.slice(0, 4).map(f => {
-                      if (['client_name', 'owner_name', 'client_phone', 'owner_phone'].includes(f.key)) return null;
-                      const v = item.details?.[f.key];
-                      if (!v) return null;
-                      return (
-                        <div key={f.key} style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-                          <span style={{ opacity: 0.75 }}>{f.label}:</span> <strong>{v}</strong>
-                        </div>
-                      );
-                    })}
-                    {item.notes && (
-                      <div style={{ opacity: 0.85, fontStyle: 'italic', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-                        {item.notes}
-                      </div>
+                  <div className="cs-row-details" title={detailParts.join(' · ')}>
+                    {detailParts.length > 0 ? (
+                      detailParts.map((part, idx) => (
+                        <React.Fragment key={idx}>
+                          {idx > 0 && <span className="cs-detail-sep">·</span>}
+                          <span>{part}</span>
+                        </React.Fragment>
+                      ))
+                    ) : (
+                      <span style={{ color: 'var(--text-muted)' }}>-</span>
                     )}
                   </div>
 
-                  {/* Footer */}
-                  <div style={{
-                    marginTop: 'auto', paddingTop: 10, borderTop: '1px solid var(--border)',
-                    display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8,
-                  }}>
-                    <div style={{ fontSize: 11.5, color: 'var(--text-secondary)', display: 'flex', alignItems: 'center', gap: 8 }}>
-                      <span>{item.created_at ? new Date(item.created_at).toLocaleDateString('ru-RU') : ''}</span>
-                      {item.commission ? <strong style={{ color: '#10b981' }}>+{formatNumber(item.commission)} ₽</strong> : null}
-                      {attCount > 0 && (
-                        <span style={{ display: 'inline-flex', alignItems: 'center', gap: 3 }}>
-                          <Paperclip size={12} /> {attCount}
-                        </span>
-                      )}
-                    </div>
+                  <select
+                    className="cs-status-select"
+                    value={item.status || 'new'}
+                    onChange={e => handleStatusChange(item, e.target.value)}
+                    style={{
+                      background: statusStyle.bg,
+                      color: statusStyle.color,
+                    }}
+                  >
+                    {CROSS_SERVICE_STATUSES.map(s => (
+                      <option key={s.id} value={s.id}>{s.label}</option>
+                    ))}
+                  </select>
 
-                    <div style={{ display: 'flex', gap: 6 }}>
-                      <button
-                        type="button"
-                        onClick={() => handleCopy(item)}
-                        title="Скопировать заявку"
-                        style={{
-                          padding: '5px 8px', borderRadius: 8, border: '1px solid var(--border)',
-                          background: 'var(--bg-light)', color: 'var(--text)', cursor: 'pointer',
-                        }}
-                      >
-                        <Copy size={13} />
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => setModalState({ open: true, item, serviceType: item.service_type })}
-                        title="Редактировать"
-                        style={{
-                          padding: '5px 8px', borderRadius: 8, border: '1px solid var(--border)',
-                          background: 'var(--bg-light)', color: 'var(--text)', cursor: 'pointer',
-                        }}
-                      >
-                        <Pencil size={13} />
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => handleDelete(item)}
-                        title="Удалить"
-                        style={{
-                          padding: '5px 8px', borderRadius: 8, border: '1px solid var(--border)',
-                          background: 'var(--bg-light)', color: '#ef4444', cursor: 'pointer',
-                        }}
-                      >
-                        <Trash2 size={13} />
-                      </button>
-                    </div>
+                  <div className="cs-row-meta">
+                    {item.commission ? (
+                      <span className="cs-commission">+{formatNumber(item.commission)} ₽</span>
+                    ) : null}
+                    {attCount > 0 && (
+                      <span className="cs-att-count" title={`Вложений: ${attCount}`}>
+                        <Paperclip size={11} /> {attCount}
+                      </span>
+                    )}
+                  </div>
+
+                  <div className="cs-row-actions">
+                    <button
+                      type="button"
+                      className="cs-icon-btn"
+                      onClick={() => setModalState({ open: true, item, serviceType: item.service_type })}
+                      title="Редактировать"
+                    >
+                      <Pencil size={13} />
+                    </button>
+                    <button
+                      type="button"
+                      className="cs-icon-btn cs-icon-btn--danger"
+                      onClick={() => handleDelete(item)}
+                      title="Удалить"
+                    >
+                      <Trash2 size={13} />
+                    </button>
                   </div>
                 </div>
               );
-            })}
-          </div>
-        )}
+            })
+          )}
+        </div>
       </div>
 
       {modalState.open && (

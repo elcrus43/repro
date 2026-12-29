@@ -78,73 +78,93 @@ export function LoginPage() {
                 <BrandLogo height={44} style={{ margin: '0 auto 16px' }} />
             </div>
             <div className="auth-card">
-                <h2>{mode === 'login' ? 'Вход в систему' : 'Регистрация'}</h2>
+                <h1 style={{ fontSize: 'var(--text-h)', fontWeight: 600, marginBottom: 16, textAlign: 'center', color: 'var(--text)' }}>
+                    {mode === 'login' ? 'Вход в систему' : 'Регистрация'}
+                </h1>
 
-                {error && <div style={{ color: 'var(--danger)', fontSize: 14, background: 'var(--danger-light)', padding: '10px 12px', borderRadius: 'var(--radius-sm)', marginBottom: 20 }}>{error}</div>}
+                {error && <div role="alert" style={{ color: 'var(--danger)', fontSize: 14, background: 'var(--danger-light)', padding: '10px 12px', borderRadius: 'var(--radius-sm)', marginBottom: 20 }}>{error}</div>}
 
                 {/* Email/Password form */}
-                <div style={{ marginBottom: 20 }}>
+                <form
+                    onSubmit={e => { e.preventDefault(); handleEmailAuth(); }}
+                    style={{ marginBottom: 12 }}
+                >
+                    <label htmlFor="auth-email" style={{ display: 'block', fontSize: 'var(--text-sm)', fontWeight: 500, color: 'var(--text-secondary)', marginBottom: 6 }}>
+                        Email
+                    </label>
                     <input
+                        id="auth-email"
                         className="form-input"
                         type="email"
-                        placeholder="Email"
+                        autoComplete="email"
+                        placeholder="name@example.com"
                         value={email}
                         onChange={e => setEmail(e.target.value)}
-                        style={{ marginBottom: 12 }}
+                        style={{ marginBottom: 14, minHeight: 44 }}
                     />
+                    <label htmlFor="auth-password" style={{ display: 'block', fontSize: 'var(--text-sm)', fontWeight: 500, color: 'var(--text-secondary)', marginBottom: 6 }}>
+                        Пароль
+                    </label>
                     <input
+                        id="auth-password"
                         className="form-input"
                         type="password"
-                        placeholder="Пароль"
+                        autoComplete={mode === 'login' ? 'current-password' : 'new-password'}
+                        placeholder="Минимум 8 символов"
                         value={password}
                         onChange={e => setPassword(e.target.value)}
-                        style={{ marginBottom: 12 }}
-                        onKeyDown={e => e.key === 'Enter' && handleEmailAuth()}
+                        style={{ marginBottom: 16, minHeight: 44 }}
                     />
                     <button
+                        type="submit"
                         className="btn btn-primary btn-full"
-                        onClick={handleEmailAuth}
                         disabled={loading || !email || !password}
+                        style={{
+                            minHeight: 46,
+                            opacity: (loading || !email || !password) ? 0.5 : 1,
+                            cursor: (loading || !email || !password) ? 'not-allowed' : 'pointer',
+                        }}
                     >
                         {mode === 'login' ? 'Войти' : 'Зарегистрироваться'}
                     </button>
-                    <div style={{ textAlign: 'center', marginTop: 8 }}>
+                    <div style={{ textAlign: 'center', marginTop: 12, display: 'flex', flexDirection: 'column', gap: 4 }}>
                         {mode === 'login' ? (
                             <>
                                 <button
-                                    style={{ background: 'none', border: 'none', color: 'var(--primary)', cursor: 'pointer', fontSize: 13 }}
+                                    type="button"
+                                    style={{ background: 'none', border: 'none', color: 'var(--primary)', cursor: 'pointer', fontSize: 'var(--text-sm)', minHeight: 44, width: '100%' }}
                                     onClick={() => { setMode('register'); setError(''); }}
                                 >
                                     Нет аккаунта? Регистрация
                                 </button>
-                                <div style={{ marginTop: 6 }}>
-                                    <button
-                                        style={{ background: 'none', border: 'none', color: 'var(--text-muted)', cursor: 'pointer', fontSize: 12, textDecoration: 'underline' }}
-                                        onClick={async () => {
-                                            if (!email) { setError('Введите email для сброса пароля'); return; }
-                                            setLoading(true);
-                                            const { error: err } = await authService.resetPasswordForEmail(email, {
-                                                redirectTo: `${window.location.origin}/auth/callback`,
-                                            });
-                                            setLoading(false);
-                                            if (err) setError(err.message);
-                                            else alert('Ссылка для сброса пароля отправлена на ' + email);
-                                        }}
-                                    >
-                                        Забыли пароль?
-                                    </button>
-                                </div>
+                                <button
+                                    type="button"
+                                    style={{ background: 'none', border: 'none', color: 'var(--text-secondary)', cursor: 'pointer', fontSize: 'var(--text-xs)', textDecoration: 'underline', minHeight: 44, width: '100%' }}
+                                    onClick={async () => {
+                                        if (!email) { setError('Введите email для сброса пароля'); return; }
+                                        setLoading(true);
+                                        const { error: err } = await authService.resetPasswordForEmail(email, {
+                                            redirectTo: `${window.location.origin}/auth/callback`,
+                                        });
+                                        setLoading(false);
+                                        if (err) setError(err.message);
+                                        else alert('Ссылка для сброса пароля отправлена на ' + email);
+                                    }}
+                                >
+                                    Забыли пароль?
+                                </button>
                             </>
                         ) : (
                             <button
-                                style={{ background: 'none', border: 'none', color: 'var(--primary)', cursor: 'pointer', fontSize: 13 }}
+                                type="button"
+                                style={{ background: 'none', border: 'none', color: 'var(--primary)', cursor: 'pointer', fontSize: 'var(--text-sm)', minHeight: 44, width: '100%' }}
                                 onClick={() => { setMode('login'); setError(''); }}
                             >
                                 Уже есть аккаунт? Войти
                             </button>
                         )}
                     </div>
-                </div>
+                </form>
             </div>
         </div>
     );

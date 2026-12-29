@@ -41,23 +41,29 @@ async function getUser(req) {
 }
 
 async function getRefreshToken(userId) {
-  const sql = neon(NEON_DATABASE_URL);
-  const rows = await sql`
-    SELECT google_refresh_token 
-    FROM profiles 
-    WHERE id = ${userId} 
-    LIMIT 1
-  `;
-  return rows[0]?.google_refresh_token || null;
+  try {
+    const sql = neon(NEON_DATABASE_URL);
+    const rows = await sql.query(
+      'SELECT google_refresh_token FROM profiles WHERE id = $1 LIMIT 1',
+      [userId]
+    );
+    return rows[0]?.google_refresh_token || null;
+  } catch (err) {
+    console.error('[google-calendar-token] getRefreshToken DB error:', err.message);
+    return null;
+  }
 }
 
 async function updateRefreshToken(userId, refreshToken) {
-  const sql = neon(NEON_DATABASE_URL);
-  await sql`
-    UPDATE profiles 
-    SET google_refresh_token = ${refreshToken} 
-    WHERE id = ${userId}
-  `;
+  try {
+    const sql = neon(NEON_DATABASE_URL);
+    await sql.query(
+      'UPDATE profiles SET google_refresh_token = $1 WHERE id = $2',
+      [refreshToken, userId]
+    );
+  } catch (err) {
+    console.error('[google-calendar-token] updateRefreshToken DB error:', err.message);
+  }
 }
 
 export default async function handler(req, res) {

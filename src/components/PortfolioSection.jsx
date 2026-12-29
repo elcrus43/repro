@@ -398,7 +398,7 @@ export function PortfolioSection({ property, currentUser, onClose, onUpdate }) {
         <div id="pdf-root" style="width:794px;font-family:'Arial',sans-serif;background:#fff;color:#1a1a1a">
             <!-- HEADER -->
             <div style="display:flex;align-items:stretch;height:280px;overflow:hidden">
-                <img src="${coverImg}" style="width:420px;height:280px;object-fit:cover;flex-shrink:0" crossorigin="anonymous" />
+                <img src="${coverImg}" alt="${escapeHtml(property.address || 'Объект')}" style="width:420px;height:280px;object-fit:cover;flex-shrink:0" crossorigin="anonymous" />
                 <div style="flex:1;background:linear-gradient(135deg,#0052ff,#3b82f6);padding:32px 28px;display:flex;flex-direction:column;justify-content:space-between">
                     <div>
                         <div style="font-size:11px;color:rgba(255,255,255,0.7);letter-spacing:0.1em;text-transform:uppercase;margin-bottom:8px">ПОРТФОЛИО ОБЪЕКТА</div>

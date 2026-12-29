@@ -357,7 +357,7 @@ export function PassportScanModal({ isOpen, onClose, onExtracted }) {
               <div style={{ height: 4, borderRadius: 4, background: '#e2e8f0', overflow: 'hidden' }}>
                 <div style={{
                   height: '100%', borderRadius: 4,
-                  background: 'linear-gradient(90deg, #3b82f6, #8b5cf6)',
+                  background: 'var(--primary, #0052ff)',
                   width: '100%',
                   animation: 'indeterminate 1.5s ease-in-out infinite',
                 }} />

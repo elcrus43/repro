@@ -16,6 +16,28 @@ import { hasPassedDealStage } from '../utils/matching';
 /* ─── Helpers ──────────────────────────────────────────────────────────────── */
 
 /**
+ * Проверяет, связана ли ошибка с временным сбоем сети или базы данных Neon.
+ */
+export function isDbConnectionError(err) {
+  if (!err) return false;
+  const str = String(typeof err === 'object' ? (err.message || err.detail || JSON.stringify(err)) : err).toLowerCase();
+  return (
+    str.includes('fetch failed') ||
+    str.includes('connecting to database') ||
+    str.includes('database not configured') ||
+    str.includes('db_unavailable') ||
+    str.includes('econnreset') ||
+    str.includes('etimedout') ||
+    str.includes('enotfound') ||
+    str.includes('timeout') ||
+    str.includes('socket') ||
+    str.includes('не удалось подключиться') ||
+    str.includes('internal server error: error connecting') ||
+    str.includes('neondberror')
+  );
+}
+
+/**
  * Рекурсивно заменяет пустые строки на null перед отправкой в БД.
  */
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -331,7 +353,7 @@ export async function loadUserData(userId, role) {
 /* ─── Sync ─────────────────────────────────────────────────────────────── */
 
 export const VALID_PROPERTY_COLUMNS = new Set([
-  'id', 'realtor_id', 'client_id', 'client_ids', 'status', 'property_type',
+  'id', 'realtor_id', 'client_id', 'client_ids', 'status', 'publish_on_site', 'property_type',
   'property_kind', 'market_type', 'city', 'district', 'microdistrict',
   'address', 'residential_complex', 'price', 'price_min', 'rooms',
   'area_total', 'area_living', 'area_kitchen', 'floor', 'floor_total',
@@ -952,7 +974,7 @@ export async function syncAction(rawAction, { onError, onRollback, currentUser }
         }
         if (showingResult?.error) {
           const rawErr = showingResult.error?.message || showingResult.error;
-          const userMsg = String(rawErr).includes('fetch failed') || String(rawErr).includes('connecting to database')
+          const userMsg = isDbConnectionError(rawErr)
             ? 'Не удалось подключиться к базе данных. Повторите попытку через пару секунд.'
             : rawErr;
           handleError(`Ошибка сохранения события: ${userMsg}`);
@@ -1330,7 +1352,7 @@ export async function syncAction(rawAction, { onError, onRollback, currentUser }
         handleError('Не заполнено обязательное поле.');
       } else if (errCode === '23503') {
         handleError('Связанный объект не найден. Проверьте данные.');
-      } else if (String(errMsg).includes('fetch failed') || String(errMsg).includes('connecting to database')) {
+      } else if (isDbConnectionError(errMsg)) {
         handleError('Не удалось подключиться к базе данных. Повторите попытку через пару секунд.');
       } else {
         handleError(`Ошибка сохранения: ${errMsg}`);

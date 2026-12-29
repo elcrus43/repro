@@ -204,7 +204,13 @@ function BottomNav() {
     <>
       {isMenuOpen && (
         <>
-          <div className="mobile-menu-backdrop" onClick={() => setIsMenuOpen(false)} />
+          <button
+            type="button"
+            className="mobile-menu-backdrop"
+            aria-label="Закрыть меню"
+            onClick={() => setIsMenuOpen(false)}
+            style={{ border: 'none', padding: 0, width: '100%', height: '100%' }}
+          />
           <div className="mobile-menu-sheet" role="dialog" aria-label="Разделы CRM">
             <div className="mobile-menu-handle" />
             <div className="mobile-menu-header">

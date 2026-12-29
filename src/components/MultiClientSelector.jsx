@@ -1,5 +1,6 @@
 import React, { useState, useRef, useEffect } from 'react';
 import { Search, X, ChevronDown, Check, Plus } from 'lucide-react';
+import { matchClientQuery } from '../utils/clientDuplicate';
 
 /**
  * MultiClientSelector component for selecting multiple clients.
@@ -23,10 +24,7 @@ export function MultiClientSelector({
     const [search, setSearch] = useState('');
     const ref = useRef(null);
 
-    const filtered = (clients || []).filter(c =>
-        c && ((c.full_name || '').toLowerCase().includes(search.toLowerCase()) ||
-        (c.phone && String(c.phone).includes(search)))
-    );
+    const filtered = (clients || []).filter(c => matchClientQuery(c, search));
 
     const hasExactMatch = filtered.some(c => (c.full_name || '').trim().toLowerCase() === search.trim().toLowerCase());
 
@@ -102,7 +100,7 @@ export function MultiClientSelector({
                         <Search size={16} color="var(--text-muted)" />
                         <input
                             autoFocus
-                            style={{ flex: 1, border: 'none', outline: 'none', background: 'transparent', fontSize: 14, color: 'var(--text)' }}
+                            style={{ flex: 1, border: 'none', background: 'transparent', fontSize: 14, color: 'var(--text)' }}
                             placeholder="Поиск клиента..."
                             value={search}
                             onChange={e => setSearch(e.target.value)}

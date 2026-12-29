@@ -5,6 +5,7 @@ import { useToastContext } from '../../components/Toast';
 import { formatNumber, formatPhone, stripPhone, toLocalISOString, parseLocalDateTime, formatDate } from '../../utils/format';
 import { isDealTypeCompatible } from '../../utils/matching';
 import { getToken } from '../../lib/neon';
+import { triggerSiteSync } from '../../lib/siteSync';
 import { aiFetch } from '../../lib/apiConfig';
 import { nanoid } from '../../utils/nanoid';
 import { PriceInput } from '../../components/PriceInput';
@@ -14,7 +15,7 @@ import {
     Wind, Droplets, ParkingCircle, Sofa, CheckCircle2, AlertCircle, 
     Construction, Briefcase, FileText, ArrowUpCircle, Image as ImageIcon, X, RefreshCw, Loader, ChevronLeft,
     TrendingDown, Star, User, Handshake, Copy, ExternalLink, Check, Zap, Store, DoorOpen,
-    Phone, PhoneCall, MessageSquare, Plus, Clock, UserCheck, Flame, UserPlus, Search, Package
+    Phone, PhoneCall, MessageSquare, Plus, Clock, UserCheck, Flame, UserPlus, Search, Package, Globe
 } from 'lucide-react';
 
 /* ─── InlinePriceEditor ──────────────────────────────────────────────────── */
@@ -812,7 +813,7 @@ export function DetailsPage() {
                         realtor_id: state.currentUser?.id,
                         client_id: leadForm.clientId,
                         property_id: id,
-                        title: `Перезвонить по объекту — ${leadForm.name}`,
+                        title: `Перезвонить по объекту - ${leadForm.name}`,
                         description: leadForm.reminderNote || leadForm.comment || `Интересовался объектом ${prop?.address || ''}`,
                         due_date: taskDue,
                         priority: 'medium',
@@ -923,7 +924,7 @@ export function DetailsPage() {
                 realtor_id: state.currentUser?.id,
                 client_id: targetClient.id,
                 property_id: id,
-                title: `Перезвонить по объекту — ${targetClient.full_name}`,
+                title: `Перезвонить по объекту - ${targetClient.full_name}`,
                 description: leadForm.reminderNote || leadForm.comment || `Интересовался объектом ${prop?.address || ''}`,
                 due_date: taskDue,
                 priority: 'medium',
@@ -1043,6 +1044,35 @@ export function DetailsPage() {
                     <span style={{ fontSize: 12, color: 'var(--text-secondary)', fontWeight: 200, letterSpacing: '0.03em', opacity: 0.6 }}>Карточка объекта</span>
                 </div>
                 <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
+                    <button
+                        type="button"
+                        className="icon-btn-edit"
+                        onClick={() => {
+                            const nextVal = !prop.publish_on_site;
+                            dispatch({
+                                type: 'UPDATE_PROPERTY',
+                                property: { ...prop, publish_on_site: nextVal }
+                            });
+                            toast?.success?.(nextVal ? 'Объект отмечен для публикации на yelchugin.ru' : 'Объект снят с публикации на yelchugin.ru');
+                            triggerSiteSync(800);
+                        }}
+                        title={prop.publish_on_site ? 'Опубликовано на yelchugin.ru (нажмите, чтобы скрыть)' : 'Опубликовать на yelchugin.ru'}
+                        style={{
+                            display: 'inline-flex',
+                            alignItems: 'center',
+                            gap: 5,
+                            width: 'auto',
+                            padding: '0 10px',
+                            fontSize: 12,
+                            fontWeight: 600,
+                            color: prop.publish_on_site ? '#10b981' : 'var(--text-secondary)',
+                            background: prop.publish_on_site ? 'rgba(16, 185, 129, 0.12)' : undefined,
+                            borderColor: prop.publish_on_site ? 'rgba(16, 185, 129, 0.35)' : undefined
+                        }}
+                    >
+                        <Globe size={15} />
+                        <span>{prop.publish_on_site ? 'На сайте' : 'На сайт'}</span>
+                    </button>
                     <button className="icon-btn-deal" onClick={handleCreateDeal} title="Создать сделку" style={{ color: '#10b981' }}>
                         <Handshake size={18} />
                     </button>
@@ -1068,7 +1098,7 @@ export function DetailsPage() {
                 <div className="details-dashboard-grid">
                     {/* ── ОСНОВНАЯ КОЛОНКА (Слева на лаптопе) ── */}
                     <div className="details-col-main">
-                {/* Header Card — Modern Redesign */}
+                {/* Header Card - Modern Redesign */}
                 <div className="card" style={{ 
                     padding: '24px', 
                     display: 'flex', 
@@ -1270,7 +1300,7 @@ export function DetailsPage() {
                         </div>
                     </div>
 
-                    {/* Quick Stage Switcher — sleek modern segmented pills */}
+                    {/* Quick Stage Switcher - sleek modern segmented pills */}
                     {(() => {
                         const STAGES = [
                             { id: 'meeting',      label: 'Встреча',    color: '#3b82f6' },
@@ -1763,7 +1793,7 @@ export function DetailsPage() {
                                                 background: 'rgba(0,0,0,0.015)',
                                                 padding: '6px 10px',
                                                 borderRadius: 8,
-                                                borderLeft: '3px solid var(--primary-light)'
+                                                border: '1px solid var(--border-light)'
                                             }}>
                                                 {lead.comment}
                                             </div>
@@ -2393,7 +2423,7 @@ export function DetailsPage() {
                             </div>
                         </div>
 
-                        {/* Блок 3: Готовый арендный бизнес (ГАБ) — если указано */}
+                        {/* Блок 3: Готовый арендный бизнес (ГАБ) - если указано */}
                         {prop.has_tenant && (
                             <div style={{ 
                                 marginTop: 14, background: 'rgba(16, 185, 129, 0.05)', 
@@ -2594,7 +2624,7 @@ export function DetailsPage() {
                     </div>
                 )}
 
-                {/* ── О САДЕ / ДАЧЕ — Характеристики объекта ── */}
+                {/* ── О САДЕ / ДАЧЕ - Характеристики объекта ── */}
                 {prop.property_type === 'garden' && (() => {
                     const hasGardenData = Boolean(
                         prop.land_area || 
@@ -2857,6 +2887,13 @@ export function DetailsPage() {
                     )}
                 </div>
 
+                {prop.description && (
+                    <div className="card" style={{ padding: '28px', border: 'none', boxShadow: '0 8px 32px rgba(0,0,0,0.03)', borderRadius: 32, background: 'var(--surface)' }}>
+                        <div className="font-oswald" style={{ fontWeight: 300, fontSize: 18, letterSpacing: '0.02em', color: 'var(--text)', marginBottom: 16 }}>Текст объявления</div>
+                        <div style={{ fontSize: 15, lineHeight: 1.7, color: 'var(--text-secondary)', whiteSpace: 'pre-wrap' }}>{prop.description}</div>
+                    </div>
+                )}
+
                 {prop.notes && (
                     <div className="card" style={{ padding: '28px', border: 'none', boxShadow: '0 8px 32px rgba(0,0,0,0.03)', borderRadius: 32, background: 'var(--surface)' }}>
                         <div className="font-oswald" style={{ fontWeight: 300, fontSize: 18, letterSpacing: '0.02em', color: 'var(--text)', marginBottom: 16 }}>Описание</div>
@@ -2892,7 +2929,7 @@ export function DetailsPage() {
                                             style={{ width: '100%', height: '100%', objectFit: 'cover', cursor: 'pointer', borderRadius: 6 }} 
                                             onClick={() => window.open(url, '_blank', 'noopener,noreferrer')} 
                                         />
-                                        {/* Обложка — иконка звезды */}
+                                        {/* Обложка - иконка звезды */}
                                         {index === 0 ? (
                                             <div style={{
                                                 position: 'absolute', top: 6, left: 6,
@@ -3009,10 +3046,10 @@ export function DetailsPage() {
                 {/* ── ДОКУМЕНТЫ И СКАНЕР ЕГРН (ОТДЕЛЬНЫЙ БЛОК) ── */}
                 <div className="card" style={{ 
                     padding: '20px 24px', 
-                    border: '1px solid rgba(99, 102, 241, 0.15)', 
-                    boxShadow: '0 8px 32px rgba(0,0,0,0.03)', 
+                    border: '1px solid var(--border)', 
+                    boxShadow: 'var(--shadow-sm)', 
                     borderRadius: 28, 
-                    background: 'linear-gradient(135deg, var(--surface) 0%, rgba(99, 102, 241, 0.04) 100%)' 
+                    background: 'var(--surface)' 
                 }}>
                     <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 12, marginBottom: 14 }}>
                         <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>

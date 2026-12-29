@@ -81,9 +81,14 @@ export function DesktopSidebar() {
   return (
     <aside className="app-sidebar">
       {/* Brand Header */}
-      <div className="sidebar-brand" onClick={() => navigate('/')}>
+      <button
+        type="button"
+        className="sidebar-brand"
+        onClick={() => navigate('/')}
+        style={{ background: 'transparent', border: 'none', width: '100%', textAlign: 'left', cursor: 'pointer' }}
+      >
         <BrandLogo height={32} />
-      </div>
+      </button>
 
       {/* Quick 1-Click Search & Command Trigger */}
       <div className="sidebar-search-container">
@@ -126,7 +131,12 @@ export function DesktopSidebar() {
 
       {/* Footer / User Profile & Theme */}
       <div className="sidebar-footer">
-        <div className="sidebar-user" onClick={() => navigate('/profile')}>
+        <button
+          type="button"
+          className="sidebar-user"
+          onClick={() => navigate('/profile')}
+          style={{ background: 'transparent', border: 'none', textAlign: 'left', cursor: 'pointer' }}
+        >
           <div className="sidebar-avatar">{initial}</div>
           <div className="sidebar-user-meta">
             <span className="sidebar-user-name">{user?.full_name || 'Риелтор'}</span>
@@ -134,7 +144,7 @@ export function DesktopSidebar() {
               {isAdminUser ? 'Администратор' : 'Агент'}
             </span>
           </div>
-        </div>
+        </button>
 
         <button 
           type="button"

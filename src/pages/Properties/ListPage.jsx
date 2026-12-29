@@ -1,8 +1,9 @@
 import React, { useState, useMemo, useEffect } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { useApp } from '../../context/AppContext';
+import { triggerSiteSync } from '../../lib/siteSync';
 import { formatNumber, formatPhone, stripPhone } from '../../utils/format';
-import { Trash, MapPin, ChevronLeft, ChevronRight, ChevronDown, ChevronUp, Search, Plus, Building2, Filter, Columns3, LayoutList, SlidersHorizontal, Check, Phone, Pencil, User, Trash2, Calendar, Download, Copy, Sparkles } from 'lucide-react';
+import { Trash, MapPin, ChevronLeft, ChevronRight, ChevronDown, ChevronUp, Search, Plus, Building2, Filter, Columns3, LayoutList, SlidersHorizontal, Check, Phone, Pencil, User, Trash2, Calendar, Download, Copy, Sparkles, Globe } from 'lucide-react';
 import { PROPERTY_TYPES, COMMERCIAL_TYPES, LOCATION_LINES } from '../../data/constants';
 import { GlobalSearch } from '../../components/GlobalSearch';
 import { PipelinePage } from './PipelinePage';
@@ -244,7 +245,7 @@ export function ListPage() {
         meeting: 'linear-gradient(135deg, #60a5fa 0%, #3b82f6 100%)',
         agreement: 'linear-gradient(135deg, #f59e0b 0%, #d97706 100%)',
         no_agreement: 'linear-gradient(135deg, #94a3b8 0%, #64748b 100%)',
-        advertising: 'linear-gradient(135deg, #a78bfa 0%, #8b5cf6 100%)',
+        advertising: 'linear-gradient(135deg, #2563eb 0%, #1d4ed8 100%)',
         deposit: 'linear-gradient(135deg, #34d399 0%, #10b981 100%)',
         deal: 'linear-gradient(135deg, #4ade80 0%, #22c55e 100%)',
         sold: 'linear-gradient(135deg, #22c55e 0%, #16a34a 100%)'
@@ -968,6 +969,37 @@ export function ListPage() {
                                                                     }}>
                                                                         {statusLabels[status] || status}
                                                                     </span>
+                                                                    <button
+                                                                        type="button"
+                                                                        onClick={(e) => {
+                                                                            e.stopPropagation();
+                                                                            const nextVal = !prop.publish_on_site;
+                                                                            dispatch({
+                                                                                type: 'UPDATE_PROPERTY',
+                                                                                property: { ...prop, publish_on_site: nextVal }
+                                                                            });
+                                                                            toast?.success?.(nextVal ? 'Опубликовано на yelchugin.ru' : 'Снято с yelchugin.ru');
+                                                                            triggerSiteSync(800);
+                                                                        }}
+                                                                        title={prop.publish_on_site ? 'Нажмите, чтобы снять с yelchugin.ru' : 'Нажмите, чтобы опубликовать на yelchugin.ru'}
+                                                                        style={{
+                                                                            display: 'inline-flex',
+                                                                            alignItems: 'center',
+                                                                            gap: 4,
+                                                                            fontSize: 10,
+                                                                            fontWeight: 600,
+                                                                            padding: '3px 8px',
+                                                                            borderRadius: 20,
+                                                                            cursor: 'pointer',
+                                                                            flexShrink: 0,
+                                                                            color: prop.publish_on_site ? '#059669' : '#64748b',
+                                                                            background: prop.publish_on_site ? 'rgba(16,185,129,0.12)' : 'rgba(100,116,139,0.08)',
+                                                                            border: `1px solid ${prop.publish_on_site ? 'rgba(16,185,129,0.35)' : 'rgba(100,116,139,0.2)'}`,
+                                                                        }}
+                                                                    >
+                                                                        <Globe size={11} />
+                                                                        <span>{prop.publish_on_site ? 'На сайте' : 'На сайт'}</span>
+                                                                    </button>
                                                                 </div>
 
                                                             </div>

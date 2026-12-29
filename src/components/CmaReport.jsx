@@ -1,5 +1,5 @@
 ﻿import React, { useState, useEffect } from 'react';
-import { X, Loader, ExternalLink, ShieldCheck, HelpCircle, ArrowRight, TrendingUp, AlertTriangle } from 'lucide-react';
+import { X, Loader, ExternalLink, ShieldCheck, HelpCircle, TrendingUp, AlertTriangle } from 'lucide-react';
 import { useToastContext } from './Toast';
 import { getToken } from '../lib/neon';
 import { aiFetch } from '../lib/apiConfig';
@@ -78,7 +78,7 @@ export function CmaReport({ property, onClose, onApplyPrice }) {
     }, [property]);
 
     const formatPrice = (val) => {
-        if (!val) return '—';
+        if (!val) return '-';
         return new Intl.NumberFormat('ru-RU', { style: 'currency', currency: 'RUB', maximumFractionDigits: 0 }).format(val);
     };
 
@@ -162,7 +162,7 @@ export function CmaReport({ property, onClose, onApplyPrice }) {
                         <div style={styles.title}>Сравнительный маркетинговый анализ (СМА)</div>
                         <div style={styles.subtitle}>{property.address || property.city || 'Адрес не указан'}</div>
                     </div>
-                    <button style={styles.iconBtn} onClick={onClose}>
+                    <button type="button" aria-label="Закрыть отчет" style={styles.iconBtn} onClick={onClose}>
                         <X size={20} />
                     </button>
                 </div>
@@ -248,7 +248,7 @@ export function CmaReport({ property, onClose, onApplyPrice }) {
                                 toast.success("Применена цена быстрой продажи");
                                 onClose();
                             }}>
-                                Применить цену <ArrowRight size={14} />
+                                Применить цену
                             </button>
                         </div>
 
@@ -264,7 +264,7 @@ export function CmaReport({ property, onClose, onApplyPrice }) {
                                 toast.success("Применена оптимальная цена");
                                 onClose();
                             }}>
-                                Применить цену <ArrowRight size={14} />
+                                Применить цену
                             </button>
                         </div>
 
@@ -280,7 +280,7 @@ export function CmaReport({ property, onClose, onApplyPrice }) {
                                 toast.success("Применена премиальная цена");
                                 onClose();
                             }}>
-                                Применить цену <ArrowRight size={14} />
+                                Применить цену
                             </button>
                         </div>
                     </div>
@@ -521,9 +521,10 @@ const styles = {
         fontSize: 11,
         color: 'var(--text)',
         textAlign: 'center',
-        boxShadow: '0 8px 16px rgba(0,0,0,0.08)',
+        boxShadow: 'var(--shadow-xs)',
         lineHeight: 1.2,
-        whiteSpace: 'nowrap'
+        whiteSpace: 'nowrap',
+        fontVariantNumeric: 'tabular-nums'
     },
     pinStick: {
         width: 2,
@@ -543,8 +544,8 @@ const styles = {
         padding: '20px',
         display: 'flex',
         flexDirection: 'column',
-        boxShadow: '0 4px 12px rgba(0,0,0,0.02)',
-        transition: 'all 0.25s'
+        boxShadow: 'var(--shadow-xs)',
+        transition: 'border-color 0.2s, box-shadow 0.2s'
     },
     optionHeader: {
         display: 'flex',
@@ -567,7 +568,8 @@ const styles = {
     optionPrice: {
         fontFamily: "'Medeo Sans', ui-sans-serif, sans-serif",
         fontSize: 24,
-        fontWeight: 400,
+        fontWeight: 600,
+        fontVariantNumeric: 'tabular-nums',
         color: 'var(--text)',
         marginBottom: 8
     },
@@ -591,7 +593,7 @@ const styles = {
         alignItems: 'center',
         justifyContent: 'center',
         gap: 6,
-        transition: 'all 0.2s'
+        transition: 'background-color 0.18s, border-color 0.18s'
     },
     recommendationText: {
         fontSize: 15,

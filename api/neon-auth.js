@@ -99,6 +99,7 @@ function mapProfile(profile) {
     phone:       profile.phone || '',
     agency_name: profile.agency_name || '',
     inn:         profile.inn || null,
+    google_calendar_connected: Boolean(profile.google_refresh_token),
     user_metadata: {
       full_name: profile.full_name,
       name:      profile.full_name,

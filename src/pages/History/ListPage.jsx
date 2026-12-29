@@ -803,7 +803,7 @@ export function ListPage() {
                                     {s.client_feedback && (
                                         <div style={{ 
                                             marginTop: 8, padding: '6px 10px', borderRadius: 8, background: 'var(--bg-light)',
-                                            borderLeft: '3px solid var(--primary)', display: 'flex', alignItems: 'center', gap: 6, fontSize: 12
+                                            border: '1px solid var(--border-light)', display: 'flex', alignItems: 'center', gap: 6, fontSize: 12
                                         }}>
                                             <span style={{ fontSize: 10, fontWeight: 700, color: 'var(--primary)', textTransform: 'uppercase', letterSpacing: '0.03em' }}>Результат:</span>
                                             <span style={{ fontWeight: 400, color: 'var(--text)' }}>

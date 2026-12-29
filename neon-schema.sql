@@ -85,6 +85,7 @@ CREATE TABLE IF NOT EXISTS properties (
   client_id                UUID REFERENCES clients(id),
   client_ids               UUID[] DEFAULT '{}',
   status                   TEXT DEFAULT 'active',
+  publish_on_site          BOOLEAN DEFAULT FALSE,
   property_type            TEXT,
   property_kind            TEXT,
   market_type              TEXT,

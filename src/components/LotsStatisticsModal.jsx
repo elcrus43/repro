@@ -173,13 +173,9 @@ function LotsStatisticsModalContent({ onClose }) {
         {/* Modal Header */}
         <div className="lots-stats-header">
           <div className="lots-stats-header-info">
-            <div className="lots-stats-badge">
-              <BarChart3 size={14} />
-              <span>Аналитика и учет лотов новостроек</span>
-            </div>
             <h2 className="lots-stats-title">Динамика квартир застройщиков</h2>
             <p className="lots-stats-subtitle">
-              Ежедневный учет добавленных (+X) и проданных / выбывших (-Y) квартир по застройщикам и проектам
+              Добавленные (+X) и выбывшие (-Y) квартиры по застройщикам
             </p>
           </div>
           <button
@@ -918,21 +914,23 @@ function LotsStatisticsModalContent({ onClose }) {
         }
 
         .stats-kpi-card.added {
-          border-left: 4px solid #10b981;
+          border-color: rgba(16, 185, 129, 0.35);
+          background: rgba(16, 185, 129, 0.04);
         }
 
         .stats-kpi-card.removed {
-          border-left: 4px solid #f43f5e;
+          border-color: rgba(244, 63, 94, 0.35);
+          background: rgba(244, 63, 94, 0.04);
         }
 
         .stats-kpi-card.net {
-          border-left: 4px solid #0052ff;
+          border-color: rgba(0, 82, 255, 0.3);
+          background: rgba(0, 82, 255, 0.04);
         }
 
         .kpi-label {
-          font-size: 11px;
-          font-weight: 700;
-          text-transform: uppercase;
+          font-size: 12px;
+          font-weight: 600;
           color: #64748b;
           margin-bottom: 4px;
         }
@@ -949,7 +947,8 @@ function LotsStatisticsModalContent({ onClose }) {
 
         .kpi-number {
           font-size: 24px;
-          font-weight: 800;
+          font-weight: 700;
+          font-variant-numeric: tabular-nums;
           color: #0f172a;
         }
 
@@ -1280,11 +1279,13 @@ function LotsStatisticsModalContent({ onClose }) {
         }
 
         .stats-event-row.add {
-          border-left: 4px solid #10b981;
+          border-color: rgba(16, 185, 129, 0.3);
+          background: rgba(16, 185, 129, 0.03);
         }
 
         .stats-event-row.rem {
-          border-left: 4px solid #f43f5e;
+          border-color: rgba(244, 63, 94, 0.3);
+          background: rgba(244, 63, 94, 0.03);
         }
 
         .stats-event-status {
