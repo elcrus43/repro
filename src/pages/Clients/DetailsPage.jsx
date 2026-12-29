@@ -167,15 +167,6 @@ export function DetailsPage() {
         basis_document: 'Устав'
     });
 
-    if (!client) return (
-        <div className="page">
-            <div className="topbar" style={{ background: 'var(--topbar-bg)', backdropFilter: 'blur(20px) saturate(180%)' }}>
-                <button className="topbar-back" onClick={() => navigate('/clients')}>←</button>
-                <span className="topbar-title font-oswald">Клиент не найден</span>
-            </div>
-        </div>
-    );
-
     /* ─── Данные клиента ─────────────────────────────── */
     const authPersonClient = useMemo(() => {
         if (!client) return null;
@@ -254,6 +245,15 @@ export function DetailsPage() {
             return itemClientIds.includes(id);
         });
     }, [state.selectionItems, id]);
+
+    if (!client) return (
+        <div className="page">
+            <div className="topbar" style={{ background: 'var(--topbar-bg)', backdropFilter: 'blur(20px) saturate(180%)' }}>
+                <button className="topbar-back" onClick={() => navigate('/clients')}>←</button>
+                <span className="topbar-title font-oswald">Клиент не найден</span>
+            </div>
+        </div>
+    );
 
     // Матчи - все кроме deal / rejected, и объект не должен пройти этап сделки
     const propMatches = state.matches.filter(m => {

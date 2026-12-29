@@ -27,7 +27,7 @@ export const REVERSE_SHELL_PATTERNS = [
   // 2. Netcat / Ncat обратный и bind шелл
   {
     type: 'NETCAT_SHELL',
-    regex: /\b(?:nc|ncat|netcat)(?:\.traditional|\.openbsd)?\b[^\n\r]*(?:-[a-zA-Z0-9]*[ec]\s+[\/\w.-]+|\s+-[a-zA-Z0-9]*[el]\b)/i,
+    regex: /\b(?:nc|ncat|netcat)(?:\.traditional|\.openbsd)?\b[^\n\r]*(?:-[a-zA-Z0-9]*[ec]\s+[/\w.-]+|\s+-[a-zA-Z0-9]*[el]\b)/i,
     description: 'Запуск оболочки через Netcat (-e / -l / -c)'
   },
   {

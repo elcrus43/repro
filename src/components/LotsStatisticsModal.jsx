@@ -23,7 +23,6 @@ import {
   getLotsStatistics,
   buildLotsStatisticsReportText,
   getTodayDateString,
-  getAvailableStatisticsDates,
   DEVELOPER_LABELS,
 } from '../lib/lotsStatistics';
 
@@ -35,8 +34,12 @@ const PERIOD_PRESETS = [
   { id: 'all', label: 'Все время' },
 ];
 
-export function LotsStatisticsModal({ isOpen = true, onClose, onRefreshSync }) {
+export function LotsStatisticsModal({ isOpen = true, onClose }) {
   if (!isOpen) return null;
+  return <LotsStatisticsModalContent onClose={onClose} />;
+}
+
+function LotsStatisticsModalContent({ onClose }) {
 
   const todayStr = useMemo(() => getTodayDateString(), []);
   const yesterdayStr = useMemo(

@@ -58,8 +58,9 @@ const SCRIPT_HEADER_PATTERNS = [
 export function sanitizeFileName(fileName) {
   if (!fileName || typeof fileName !== 'string') return 'file_' + Date.now();
   // Убираем пути (../, ..\, /)
-  let clean = fileName.replace(/^.*[\\\/]/, '');
+  let clean = fileName.replace(/^.*[\\/]/, '');
   // Убираем null-bytes и управляющие символы
+  // eslint-disable-next-line no-control-regex
   clean = clean.replace(/[\0\x00-\x1F\x7F]/g, '');
   // Оставляем только безопасные символы: буквы, цифры, дефис, подчеркивание, точку
   clean = clean.replace(/[^a-zA-Z0-9а-яА-ЯёЁ._-]/g, '_');

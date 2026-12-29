@@ -260,6 +260,7 @@ export function DealsPage() {
                     (c.full_name?.toLowerCase() === 'я' || c.full_name === user?.full_name)
                 );
                 const isMyProperty = prop.realtor_id === user?.id;
+                const propClientIds = Array.isArray(prop.client_ids) ? prop.client_ids : (prop.client_id ? [prop.client_id] : []);
                 let matchedContractDate = null;
                 const ownerWithContract = state.clients.find(c => {
                     if (!propClientIds.includes(c.id)) return false;

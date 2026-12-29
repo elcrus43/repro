@@ -86,6 +86,9 @@ describe('Client DetailsPage - Selection (Подбор)', () => {
       </MemoryRouter>
     );
 
+    // Switch to "Объекты" tab where Подбор is rendered
+    fireEvent.click(screen.getAllByRole('button', { name: /Объекты/ })[0]);
+
     // Section title
     expect(screen.getAllByText('Подбор').length).toBeGreaterThan(0);
 
