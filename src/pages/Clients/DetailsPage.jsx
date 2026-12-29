@@ -93,6 +93,7 @@ export function DetailsPage() {
     });
     const [isBirthdayModalOpen, setIsBirthdayModalOpen] = useState(false);
     const [isReviewModalOpen, setIsReviewModalOpen] = useState(false);
+    const [profileTab, setProfileTab] = useState('overview');
     const [isContractModalOpen, setIsContractModalOpen] = useState(false);
     const [editingContractId, setEditingContractId] = useState(null);
     const [renewingContractId, setRenewingContractId] = useState(null);
@@ -1992,12 +1993,120 @@ export function DetailsPage() {
                     })()}
                 </div>
 
+                {/* ── Вкладки профиля (Mobile-first Variant 1) ── */}
+                {(() => {
+                    const crossCount = (state.crossServices || []).filter(cs => cs.client_id === client.id).length;
+                    const propsTotal = myProperties.length + mySelectionItems.length + myRequests.length;
+                    const tabsList = [
+                        { id: 'overview', label: 'Обзор', count: myShowings.length || null },
+                        { id: 'contracts', label: 'Договоры', count: clientContracts.length },
+                        { id: 'properties', label: 'Объекты', count: propsTotal },
+                        { id: 'cross', label: 'Кросс-услуги', count: crossCount },
+                        { id: 'deals', label: 'Сделки', count: myDeals.length },
+                    ];
+                    return (
+                        <div style={{
+                            display: 'flex',
+                            gap: 4,
+                            overflowX: 'auto',
+                            scrollbarWidth: 'none',
+                            borderBottom: '1px solid var(--border-light)',
+                            paddingBottom: 0,
+                            WebkitOverflowScrolling: 'touch',
+                        }}>
+                            {tabsList.map(tab => {
+                                const isActive = profileTab === tab.id;
+                                return (
+                                    <button
+                                        key={tab.id}
+                                        type="button"
+                                        onClick={() => setProfileTab(tab.id)}
+                                        style={{
+                                            padding: '10px 14px',
+                                            border: 'none',
+                                            borderBottom: isActive ? '2px solid var(--primary)' : '2px solid transparent',
+                                            background: 'transparent',
+                                            color: isActive ? 'var(--primary)' : 'var(--text-secondary)',
+                                            fontSize: 13,
+                                            fontWeight: isActive ? 700 : 500,
+                                            whiteSpace: 'nowrap',
+                                            cursor: 'pointer',
+                                            display: 'inline-flex',
+                                            alignItems: 'center',
+                                            gap: 6,
+                                            transition: 'color 0.15s ease',
+                                        }}
+                                    >
+                                        <span>{tab.label}</span>
+                                        {tab.count !== null && tab.count > 0 && (
+                                            <span style={{
+                                                fontSize: 11,
+                                                fontWeight: 700,
+                                                padding: '1px 6px',
+                                                borderRadius: 999,
+                                                background: isActive ? 'rgba(0, 82, 255, 0.10)' : 'var(--bg-light)',
+                                                color: isActive ? 'var(--primary)' : 'var(--text-muted)',
+                                            }}>
+                                                {tab.count}
+                                            </span>
+                                        )}
+                                    </button>
+                                );
+                            })}
+                        </div>
+                    );
+                })()}
+
+                {/* ── Сводка разделов во вкладке «Обзор» ── */}
+                {profileTab === 'overview' && (() => {
+                    const crossCount = (state.crossServices || []).filter(cs => cs.client_id === client.id).length;
+                    const quickJumpItems = [
+                        { id: 'contracts', label: 'Договоры', count: clientContracts.length, sub: activeContracts.length > 0 ? `${activeContracts.length} в работе` : 'Нет активных' },
+                        { id: 'properties', label: 'Объекты', count: myProperties.length, sub: mySelectionItems.length > 0 ? `В подборе: ${mySelectionItems.length}` : 'Собственность / поиск' },
+                        { id: 'cross', label: 'Кросс-услуги', count: crossCount, sub: crossCount > 0 ? `Заявок: ${crossCount}` : 'Нет заявок' },
+                        { id: 'deals', label: 'Сделки', count: myDeals.length, sub: myDeals.length > 0 ? `Всего: ${myDeals.length}` : 'Нет сделок' },
+                    ];
+                    return (
+                        <div style={{
+                            display: 'grid',
+                            gridTemplateColumns: 'repeat(auto-fit, minmax(145px, 1fr))',
+                            gap: 8,
+                        }}>
+                            {quickJumpItems.map(item => (
+                                <button
+                                    key={item.id}
+                                    type="button"
+                                    className="card-clickable"
+                                    onClick={() => setProfileTab(item.id)}
+                                    style={{
+                                        textAlign: 'left',
+                                        padding: '10px 12px',
+                                        borderRadius: 14,
+                                        border: '1px solid var(--border-light)',
+                                        background: 'var(--surface)',
+                                        cursor: 'pointer',
+                                        display: 'flex',
+                                        flexDirection: 'column',
+                                        gap: 2,
+                                    }}
+                                >
+                                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                                        <span style={{ fontSize: 12, fontWeight: 600, color: 'var(--text-secondary)' }}>{item.label}</span>
+                                        <span style={{ fontSize: 14, fontWeight: 700, color: item.count > 0 ? 'var(--primary)' : 'var(--text-muted)' }}>{item.count}</span>
+                                    </div>
+                                    <div style={{ fontSize: 11, color: 'var(--text-muted)' }}>{item.sub}</div>
+                                </button>
+                            ))}
+                        </div>
+                    );
+                })()}
+
                 {/* ── ДИНАМИЧЕСКИЕ КОЛОНКИ ПРОФИЛЯ ── */}
-                <div className="client-profile-grid">
-                    {/* Левая колонка: Агентские договоры, Сделки, Проверка, Реквизиты */}
+                <div className={profileTab === 'overview' ? 'client-profile-grid' : ''} style={profileTab !== 'overview' ? { display: 'flex', flexDirection: 'column', gap: 12 } : undefined}>
+                    {/* Левая колонка / Содержимое вкладок */}
                     <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
                                         {/* ── Кросс-услуги клиента ── */}
-                {(() => {
+                {profileTab === 'cross' && (() => {
                     const clientCrossServices = (state.crossServices || []).filter(cs => cs.client_id === client.id);
                     return (
                         <div className="card" style={{
@@ -2021,9 +2130,9 @@ export function DetailsPage() {
                                     type="button"
                                     onClick={() => setCrossServiceModal({ open: true, item: null })}
                                     className="btn btn-primary"
-                                    style={{ borderRadius: 10, padding: '6px 12px', fontSize: 12, fontWeight: 600, display: 'inline-flex', alignItems: 'center', gap: 4 }}
+                                    style={{ borderRadius: 10, height: 32, padding: '0 12px', fontSize: 12, fontWeight: 600, display: 'inline-flex', alignItems: 'center', gap: 4 }}
                                 >
-                                    <Plus size={14} /> Заявка
+                                    <Plus size={13} /> Заявка
                                 </button>
                             </div>
 
@@ -2087,6 +2196,7 @@ export function DetailsPage() {
                     );
                 })()}
                                         {/* ── Агентские договоры ── */}
+                {profileTab === 'contracts' && (
                 <div className="card" style={{
                     padding: '14px 16px',
                     border: '1px solid var(--border-light)',
@@ -2099,15 +2209,7 @@ export function DetailsPage() {
                 }}>
                     <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 8 }}>
                         <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                            <div style={{
-                                width: 32, height: 32, borderRadius: 10,
-                                background: activeContracts.length > 0 ? 'rgba(16, 185, 129, 0.1)' : 'var(--bg-light)',
-                                color: activeContracts.length > 0 ? '#10b981' : 'var(--text-muted)',
-                                display: 'flex', alignItems: 'center', justifyContent: 'center',
-                                flexShrink: 0
-                            }}>
-                                <FileText size={16} />
-                            </div>
+                            <FileText size={16} color={activeContracts.length > 0 ? '#10b981' : 'var(--text-muted)'} />
                             <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
                                 <span style={{ fontSize: 14.5, fontWeight: 600, color: 'var(--text)' }}>
                                     Агентские договоры
@@ -2160,13 +2262,13 @@ export function DetailsPage() {
                             onClick={openAddContractModal}
                             style={{
                                 display: 'inline-flex', alignItems: 'center', gap: 4,
-                                padding: '4px 10px', borderRadius: 8, border: 'none',
+                                height: 32, padding: '0 12px', borderRadius: 10, border: 'none',
                                 background: 'var(--primary)',
-                                color: '#fff', fontSize: 11, fontWeight: 600, cursor: 'pointer',
+                                color: '#fff', fontSize: 12, fontWeight: 600, cursor: 'pointer',
                                 boxShadow: '0 1px 4px rgba(0,0,0,0.03)'
                             }}
                         >
-                            <Plus size={12} /> {clientContracts.length > 0 ? 'Добавить' : 'Заключить договор'}
+                            <Plus size={13} /> {clientContracts.length > 0 ? 'Добавить' : 'Заключить договор'}
                         </button>
                     </div>
 
@@ -2783,7 +2885,9 @@ export function DetailsPage() {
                         </div>
                     )}
                 </div>
+                )}
                                         {/* ── Сделки клиента ───────────────────────────────── */}
+                {profileTab === 'deals' && (
                 <div className="card" style={{
                     padding: '20px 22px',
                     border: '1px solid var(--border-light)',
@@ -2797,14 +2901,14 @@ export function DetailsPage() {
                         </div>
                         {!client.client_types?.includes('lawyer') && (
                             <button className="card-clickable" onClick={handleCreateDeal} style={{
-                                display: 'flex', alignItems: 'center', gap: 5,
-                                padding: '6px 12px', borderRadius: 10,
-                                background: 'rgba(16, 185, 129, 0.08)',
-                                color: '#059669',
-                                border: '1px solid rgba(16, 185, 129, 0.25)',
-                                fontSize: 11.5, fontWeight: 500, cursor: 'pointer'
+                                display: 'inline-flex', alignItems: 'center', gap: 5,
+                                height: 32, padding: '0 12px', borderRadius: 10,
+                                background: 'var(--primary)',
+                                color: '#fff',
+                                border: 'none',
+                                fontSize: 12, fontWeight: 600, cursor: 'pointer'
                             }}>
-                                <Briefcase size={13} /> Создать сделку
+                                <Plus size={13} /> Создать сделку
                             </button>
                         )}
                     </div>
@@ -2904,9 +3008,10 @@ export function DetailsPage() {
                         </div>
                     )}
                 </div>
+                )}
 
                 {/* ── Реквизиты организации (для юридических лиц) ── */}
-                {isLegalEntity && (
+                {profileTab === 'overview' && isLegalEntity && (
                     <div className="card" style={{
                         padding: '20px 22px',
                         border: '1px solid var(--border-light)',
@@ -3141,7 +3246,7 @@ export function DetailsPage() {
                     </div>
                 )}
                                         {/* ── Уполномоченное лицо / Представитель (для юрлиц) ── */}
-                {isLegalEntity && (
+                {profileTab === 'overview' && isLegalEntity && (
                     <div className="card" style={{
                         padding: '20px 22px',
                         border: '1px solid var(--border-light)',
@@ -3357,7 +3462,7 @@ export function DetailsPage() {
                     </div>
                 )}
                                         {/* ── Представитель в организациях (для физлиц, уполномоченных за юрлица) ── */}
-                {representedCompanies.length > 0 && (
+                {profileTab === 'overview' && representedCompanies.length > 0 && (
                     <div className="card" style={{
                         padding: '22px 24px',
                         border: 'none',
@@ -3455,7 +3560,7 @@ export function DetailsPage() {
                     {/* Правая колонка: Активность, Объекты, Запросы, Заметки */}
                     <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
                         {/* ── Последняя активность (Встречи / звонки) ── */}
-                        {!client.client_types?.includes('lawyer') && (
+                        {profileTab === 'overview' && !client.client_types?.includes('lawyer') && (
                             <div className="card" style={{
                                 padding: '16px 18px',
                                 border: '1px solid var(--border-light)',
@@ -3528,7 +3633,7 @@ export function DetailsPage() {
                         )}
 
                         {/* ── Объекты клиента (в собственности / продаже / найме) ── */}
-                        {(myProperties.length > 0 || isSellerOrLandlord) && (
+                        {profileTab === 'properties' && (myProperties.length > 0 || isSellerOrLandlord) && (
                             <div className="card" style={{
                                 padding: '16px 18px',
                                 border: '1px solid var(--border-light)',
@@ -3646,7 +3751,7 @@ export function DetailsPage() {
                         )}
 
                         {/* ── Подбор: Запросы и подобранные объекты ── */}
-                        {(myRequests.length > 0 || mySelectionItems.length > 0 || isBuyerOrTenant) && (
+                        {profileTab === 'properties' && (myRequests.length > 0 || mySelectionItems.length > 0 || isBuyerOrTenant) && (
                             <div id="client-selection-section" className="card" style={{
                                 padding: '16px 18px',
                                 border: '1px solid var(--border-light)',
@@ -4044,8 +4149,59 @@ export function DetailsPage() {
                             </div>
                         )}
 
+                        {profileTab === 'properties' && !(myProperties.length > 0 || isSellerOrLandlord) && !(myRequests.length > 0 || mySelectionItems.length > 0 || isBuyerOrTenant) && (
+                            <div className="card" style={{
+                                padding: '20px 18px',
+                                border: '1px solid var(--border-light)',
+                                boxShadow: '0 2px 10px rgba(0,0,0,0.02)',
+                                borderRadius: 18,
+                                background: 'var(--surface)',
+                                textAlign: 'center',
+                                display: 'flex',
+                                flexDirection: 'column',
+                                alignItems: 'center',
+                                gap: 12
+                            }}>
+                                <div style={{ fontSize: 13.5, color: 'var(--text-muted)', fontWeight: 500 }}>
+                                    У клиента пока нет объектов в собственности и запросов на подбор
+                                </div>
+                                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8, flexWrap: 'wrap' }}>
+                                    <button
+                                        type="button"
+                                        onClick={() => navigate(`/properties/new?client=${id}&client_id=${id}`, {
+                                            state: { prefillProperty: { client_id: id, client_ids: [id], client_shares: { [id]: '1/1' } } }
+                                        })}
+                                        className="card-clickable"
+                                        style={{
+                                            height: 32, padding: '0 12px', borderRadius: 10,
+                                            background: 'rgba(0, 82, 255, 0.08)', color: 'var(--primary)',
+                                            border: '1px solid rgba(0, 82, 255, 0.2)',
+                                            fontSize: 12, fontWeight: 600, cursor: 'pointer',
+                                            display: 'inline-flex', alignItems: 'center', gap: 5
+                                        }}
+                                    >
+                                        <Plus size={14} /> Объект
+                                    </button>
+                                    <button
+                                        type="button"
+                                        onClick={() => navigate(`/selection/new?client=${id}&returnTo=/clients/${id}`)}
+                                        className="card-clickable"
+                                        style={{
+                                            height: 32, padding: '0 12px', borderRadius: 10,
+                                            background: 'rgba(124, 58, 237, 0.08)', color: '#7c3aed',
+                                            border: '1px solid rgba(124, 58, 237, 0.2)',
+                                            fontSize: 12, fontWeight: 600, cursor: 'pointer',
+                                            display: 'inline-flex', alignItems: 'center', gap: 5
+                                        }}
+                                    >
+                                        <Plus size={14} /> Запрос
+                                    </button>
+                                </div>
+                            </div>
+                        )}
+
                         {/* ── Заметки клиента ── */}
-                        {client.notes && (
+                        {profileTab === 'overview' && client.notes && (
                             <div className="card" style={{
                                 padding: '14px 16px',
                                 border: '1px solid var(--border-light)',
