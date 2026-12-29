@@ -1857,25 +1857,6 @@ export function DetailsPage() {
                                 >
                                     <Phone size={12} color="var(--text-secondary)" /> Звонок
                                 </button>
-                                {isSellerOrLandlord && (
-                                    <button
-                                        type="button"
-                                        className="card-clickable"
-                                        onClick={() => setIsLinkPropertyModalOpen(true)}
-                                        title="Привязать объект недвижимости из базы"
-                                        style={{
-                                            display: 'inline-flex', alignItems: 'center', gap: 5,
-                                            padding: '0 11px', height: 30, borderRadius: 8,
-                                            background: 'var(--bg-light)',
-                                            color: 'var(--text)',
-                                            border: 'none',
-                                            fontSize: 12, fontWeight: 600, cursor: 'pointer',
-                                            whiteSpace: 'nowrap', flexShrink: 0
-                                        }}
-                                    >
-                                        <Link2 size={12} color="var(--primary)" /> Объект
-                                    </button>
-                                )}
                                 {client.client_types?.includes('buyer') && (
                                     <button
                                         type="button"
@@ -3519,14 +3500,14 @@ export function DetailsPage() {
                                             title="Привязать существующий объект из базы"
                                             style={{
                                                 display: 'inline-flex', alignItems: 'center', gap: 4,
-                                                padding: '4px 10px', borderRadius: 8,
-                                                background: 'rgba(16, 185, 129, 0.08)',
-                                                color: '#059669',
-                                                border: '1px solid rgba(16, 185, 129, 0.25)',
-                                                fontSize: 11, fontWeight: 600, cursor: 'pointer'
+                                                height: 30, padding: '0 11px', borderRadius: 8,
+                                                background: 'var(--bg-light)',
+                                                color: 'var(--text)',
+                                                border: 'none',
+                                                fontSize: 12, fontWeight: 600, cursor: 'pointer'
                                             }}
                                         >
-                                            <Link2 size={12} /> Привязать
+                                            <Link2 size={12} color="var(--primary)" /> Привязать
                                         </button>
                                         <button
                                             type="button"
@@ -3536,7 +3517,7 @@ export function DetailsPage() {
                                             className="card-clickable"
                                             style={{
                                                 display: 'inline-flex', alignItems: 'center', gap: 4,
-                                                padding: '4px 10px', borderRadius: 8,
+                                                height: 30, padding: '0 11px', borderRadius: 8,
                                                 background: 'rgba(0, 82, 255, 0.08)',
                                                 color: 'var(--primary)',
                                                 border: '1px solid rgba(0, 82, 255, 0.25)',
