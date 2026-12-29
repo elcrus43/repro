@@ -9,6 +9,7 @@ export const CROSS_SERVICE_STATUSES = [
   { id: 'in_progress', label: 'В работе', color: '#f59e0b', bg: 'rgba(245, 158, 11, 0.12)' },
   { id: 'awaiting_payment', label: 'Ожидает оплаты', color: '#8b5cf6', bg: 'rgba(139, 92, 246, 0.12)' },
   { id: 'completed', label: 'Оформлена', color: '#10b981', bg: 'rgba(16, 185, 129, 0.12)' },
+  { id: 'executed', label: 'Исполнена', color: '#059669', bg: 'rgba(5, 150, 105, 0.12)' },
   { id: 'cancelled', label: 'Отменена', color: '#64748b', bg: 'rgba(100, 116, 139, 0.12)' },
 ];
 
@@ -306,9 +307,137 @@ export function formatCrossServiceShareText(item) {
     }
   });
 
+  if (item?.details?.service_date) {
+    lines.push(`Дата оказания услуги: ${String(item.details.service_date).trim()}`);
+  }
+
   if (item?.notes?.trim()) {
     lines.push(`Комментарий: ${item.notes.trim()}`);
   }
 
   return lines.join('\n');
+}
+
+/**
+ * Извлекает дату оказания услуги из заявки кросс-услуги для планировщика.
+ * Поддерживает ISO-формат (YYYY-MM-DD) и русский формат (DD.MM.YYYY [к HH:MM]).
+ * @returns {{ dateStr: string, rawDate: string } | null}
+ */
+export function getCrossServiceDate(item) {
+  if (!item) return null;
+  const details = item.details || {};
+  const candidates = [
+    item.service_date,
+    details.service_date,
+    details.acceptance_date,
+    details.rent_start_date,
+    details.move_datetime,
+  ];
+
+  for (const raw of candidates) {
+    if (!raw || typeof raw !== 'string') continue;
+    const trimmed = raw.trim();
+    if (!trimmed) continue;
+
+    // ISO: YYYY-MM-DD или YYYY-MM-DDTHH:MM...
+    const isoMatch = trimmed.match(/^(\d{4}-\d{2}-\d{2})(?:[T ](\d{2}:\d{2}))?/);
+    if (isoMatch) {
+      const dateStr = isoMatch[1];
+      const timeStr = isoMatch[2] || '';
+      return {
+        dateStr,
+        rawDate: timeStr ? `${dateStr}T${timeStr}` : dateStr,
+      };
+    }
+
+    // RU: DD.MM.YYYY [к HH:MM] или DD.MM.YYYY HH:MM
+    const ruMatch = trimmed.match(/(\d{2})\.(\d{2})\.(\d{4})(?:.*?(\d{2}:\d{2}))?/);
+    if (ruMatch) {
+      const [, dd, mm, yyyy, timeStr] = ruMatch;
+      const dateStr = `${yyyy}-${mm}-${dd}`;
+      const check = new Date(`${dateStr}T00:00:00`);
+      if (!isNaN(check.getTime())) {
+        return {
+          dateStr,
+          rawDate: timeStr ? `${dateStr}T${timeStr}` : dateStr,
+        };
+      }
+    }
+  }
+
+  return null;
+}
+
+/**
+ * Извлекает дату заявки (details.request_date или created_at) в формате YYYY-MM-DD.
+ */
+export function getCrossServiceRequestDate(item) {
+  if (!item) return '';
+  const raw = item.details?.request_date || item.created_at || '';
+  if (!raw || typeof raw !== 'string') return '';
+  const isoMatch = raw.trim().match(/^(\d{4}-\d{2}-\d{2})/);
+  if (isoMatch) return isoMatch[1];
+  const d = new Date(raw);
+  if (isNaN(d.getTime())) return '';
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+}
+
+/**
+ * Преобразует список заявок кросс-услуг в элементы планировщика дашборда:
+ * отдельно дату заявки и дату оказания/выполнения услуги (если они различаются).
+ */
+export function buildCrossServicePlannerItems(crossServices = [], { isAdmin = false, userId = null } = {}) {
+  const items = [];
+  (crossServices || [])
+    .filter(cs => cs && (isAdmin || cs.realtor_id === userId) && cs.status !== 'cancelled')
+    .forEach(cs => {
+      const tpl = getCrossServiceTemplate(cs.service_type);
+      const isDone = cs.status === 'completed' || cs.status === 'executed';
+      const serviceParsed = getCrossServiceDate(cs);
+      const requestDateStr = getCrossServiceRequestDate(cs);
+
+      if (serviceParsed?.dateStr) {
+        items.push({
+          id: `cs-${cs.id}-service`,
+          crossServiceId: cs.id,
+          isCrossService: true,
+          isCrossServiceRequest: false,
+          isShowing: false,
+          isDeal: false,
+          title: cs.client_name ? `${tpl.shortTitle}: ${cs.client_name}` : tpl.shortTitle,
+          description: cs.address || cs.notes || '',
+          dateStr: serviceParsed.dateStr,
+          rawDate: serviceParsed.rawDate,
+          status: cs.status || 'new',
+          isDone,
+          type: 'cross_service',
+          client_id: cs.client_id || null,
+          property_id: null,
+          raw: cs,
+        });
+      }
+
+      if (requestDateStr && requestDateStr !== serviceParsed?.dateStr) {
+        items.push({
+          id: `cs-${cs.id}-request`,
+          crossServiceId: cs.id,
+          isCrossService: true,
+          isCrossServiceRequest: true,
+          isShowing: false,
+          isDeal: false,
+          title: cs.client_name ? `Заявка (${tpl.shortTitle}): ${cs.client_name}` : `Заявка: ${tpl.shortTitle}`,
+          description: cs.address || cs.notes || '',
+          dateStr: requestDateStr,
+          rawDate: cs.details?.request_date || cs.created_at || requestDateStr,
+          status: cs.status || 'new',
+          isDone,
+          type: 'cross_service_request',
+          client_id: cs.client_id || null,
+          property_id: null,
+          raw: cs,
+        });
+      }
+    });
+
+  return items;
 }
