@@ -32,7 +32,7 @@ export function TemplatesPage() {
             setTemplates([...data, ...local]);
             setOffline(false);
         } catch (_e) {
-            // Backend недоступен — используем localStorage
+            // Backend недоступен - используем localStorage
             setTemplates(lsLoad());
             setOffline(true);
         } finally {
@@ -115,7 +115,7 @@ export function TemplatesPage() {
                 {offline && (
                     <div style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '12px 16px', background: 'var(--danger-light)', borderRadius: 16, border: '1px solid rgba(239,68,68,0.2)', fontSize: 12, fontWeight: 700, color: 'var(--danger)', marginBottom: 20 }}>
                         <WifiOff size={16} />
-                        <span>Сервер недоступен — данные сохраняются локально</span>
+                        <span>Сервер недоступен - данные сохраняются локально</span>
                     </div>
                 )}
 

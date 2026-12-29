@@ -17,7 +17,7 @@ export default function UpdatePasswordPage() {
     const [error, setError] = useState('');
     const [sessionReady, setSessionReady] = useState(false);
 
-    // Проверяем сессию — recovery создаёт временную сессию после перехода по ссылке
+    // Проверяем сессию - recovery создаёт временную сессию после перехода по ссылке
     useEffect(() => {
         // Сначала проверим текущую сессию
         authService.getSession().then(({ data: { session } }) => {
@@ -34,7 +34,7 @@ export default function UpdatePasswordPage() {
             }
         });
 
-        // Таймаут — если сессия не пришла за 5 секунд
+        // Таймаут - если сессия не пришла за 5 секунд
         const timer = setTimeout(() => {
             setSessionReady(prev => {
                 if (!prev) setError('Сессия истекла. Запросите сброс пароля заново.');

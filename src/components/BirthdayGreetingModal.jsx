@@ -544,7 +544,6 @@ export function BirthdayGreetingModal({
                                 fontSize: 13,
                                 lineHeight: 1.55,
                                 resize: 'vertical',
-                                outline: 'none',
                                 boxSizing: 'border-box'
                             }}
                             placeholder="Текст поздравления..."

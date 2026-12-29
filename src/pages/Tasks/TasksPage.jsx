@@ -221,7 +221,7 @@ export function TasksPage() {
 
     return (
         <div className="page fade-in">
-            {/* Sticky Header — Open Design */}
+            {/* Sticky Header - Open Design */}
             <div className="topbar sticky" style={{ 
                 background: 'var(--topbar-bg)', 
                 backdropFilter: 'blur(24px) saturate(180%)',

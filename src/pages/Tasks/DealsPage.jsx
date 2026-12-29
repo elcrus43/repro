@@ -155,7 +155,7 @@ export function DealsPage() {
 
         const propertyOptions = state.properties.map(p => ({ 
         id: p.id, 
-        label: `${p.address || p.city} — ${p.price?.toLocaleString()} ₽` 
+        label: `${p.address || p.city} - ${p.price?.toLocaleString()} ₽` 
     }));
 
     const ExpenseFormItem = ({ exp }) => (
@@ -1080,7 +1080,7 @@ export function DealsPage() {
                     </div>
                 )}
 
-                {/* Status Tabs — Compact Segmented Control */}
+                {/* Status Tabs - Compact Segmented Control */}
                 <div className="tab-filters" style={{ padding: '2px 0', gap: 6, display: 'flex' }}>
                     {[['active', 'Активные'], ['closed', 'Закрытые'], ['all', 'Все']].map(([v, l]) => (
                         <button 
@@ -1125,7 +1125,7 @@ export function DealsPage() {
                 </div>
             </div>
 
-            {/* Quick Buyer/Agent Modal — Premium Open Design */}
+            {/* Quick Buyer/Agent Modal - Premium Open Design */}
             {showQuickBuyerForm && (
                 <div style={{
                     position: 'fixed', inset: 0, zIndex: 1000,
@@ -1306,7 +1306,7 @@ function DealCard({ deal, lastMessages = {}, setLastMessages, editDeal, updateSt
 
     const hasContract = resolvedContracts.length > 0;
 
-    // Deal Events for "Даты и события" — sorted descending by date (latest on top)
+    // Deal Events for "Даты и события" - sorted descending by date (latest on top)
     const dealEvents = useMemo(() => {
         const events = [];
 
@@ -1427,7 +1427,7 @@ function DealCard({ deal, lastMessages = {}, setLastMessages, editDeal, updateSt
         return new Date(info.created_at) > new Date(lastRead);
     }, [lastMessages, deal.id, user?.id]);
 
-    // Chat state — null | 'seller' | 'buyer'
+    // Chat state - null | 'seller' | 'buyer'
     const [openChat, setOpenChat] = useState(null);
     const [showStatusMenu, setShowStatusMenu] = useState(false);
     const [showDocsModal, setShowDocsModal] = useState(false);

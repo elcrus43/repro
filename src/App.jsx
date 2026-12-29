@@ -208,7 +208,8 @@ function BottomNav() {
           <div className="mobile-menu-sheet" role="dialog" aria-label="Разделы CRM">
             <div className="mobile-menu-handle" />
             <div className="mobile-menu-header">
-              <div
+              <button
+                type="button"
                 className="mobile-menu-user"
                 onClick={() => {
                   setIsMenuOpen(false);
@@ -224,7 +225,7 @@ function BottomNav() {
                     {isAdminUser ? 'Администратор' : 'Агент'} - Профиль
                   </div>
                 </div>
-              </div>
+              </button>
               <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexShrink: 0 }}>
                 <button
                   type="button"
@@ -305,7 +306,7 @@ function BottomNav() {
               gap: 2, position: 'relative', padding: '10px 0',
               minWidth: 0,
               color: isActive(tab.path) ? 'var(--primary)' : 'var(--text-muted)',
-              transition: 'all 0.3s cubic-bezier(0.4, 0, 0.2, 1)'
+              transition: 'color 0.2s ease, transform 0.2s ease'
             }}
           >
             <div style={{
@@ -340,7 +341,7 @@ function BottomNav() {
             gap: 2, position: 'relative', padding: '10px 0',
             minWidth: 0,
             color: isMoreTabActive ? 'var(--primary)' : 'var(--text-muted)',
-            transition: 'all 0.3s cubic-bezier(0.4, 0, 0.2, 1)'
+            transition: 'color 0.2s ease, transform 0.2s ease'
           }}
         >
           <div style={{
@@ -569,7 +570,7 @@ function AppRoutes() {
           <Route path="/advertising" element={<Navigate to="/ads" replace />} />
           <Route path="/debug" element={<RequireAdmin><DebugPage /></RequireAdmin>} />
 
-          {/* Profile — доступно всем, но админские функции защищены внутри компонента */}
+          {/* Profile - доступно всем, но админские функции защищены внутри компонента */}
           <Route path="/profile" element={<RequireAuth><ProfilePage /></RequireAuth>} />
 
           {/* Fallback */}
@@ -594,10 +595,10 @@ export default function App() {
   return (
     /*
      * Порядок провайдеров важен:
-     *  1. ErrorBoundary   — перехватывает ошибки рендера всего дерева
-     *  2. ToastProvider   — создаёт toast API (нужен AppProvider)
-     *  3. AppProvider     — использует toast из ToastProvider
-     *  4. HashRouter      — должен быть внутри, чтобы хуки роутинга работали
+     *  1. ErrorBoundary   - перехватывает ошибки рендера всего дерева
+     *  2. ToastProvider   - создаёт toast API (нужен AppProvider)
+     *  3. AppProvider     - использует toast из ToastProvider
+     *  4. HashRouter      - должен быть внутри, чтобы хуки роутинга работали
      */
     <ErrorBoundary>
       <ToastProvider>

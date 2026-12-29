@@ -13,7 +13,7 @@ if (typeof window !== 'undefined') {
 }
 
 /**
- * ToastProvider — оборачивает приложение и предоставляет toast-функции через контекст.
+ * ToastProvider - оборачивает приложение и предоставляет toast-функции через контекст.
  *
  * В App.jsx:
  *   <ToastProvider>

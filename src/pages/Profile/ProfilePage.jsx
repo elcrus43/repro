@@ -702,7 +702,7 @@ export function ProfilePage() {
                                 <div style={{ display: 'flex', justifyContent: 'space-between' }}>
                                     <span style={{ color: 'var(--text-secondary)' }}>Refresh-токен в БД:</span>
                                     <span style={{ color: hasDbToken ? '#059669' : '#dc2626' }}>
-                                        {hasDbToken ? '✓ Есть' : '✗ Нет — нужно подключить'}
+                                        {hasDbToken ? '✓ Есть' : '✗ Нет - нужно подключить'}
                                     </span>
                                 </div>
                             </div>
@@ -725,7 +725,7 @@ export function ProfilePage() {
                                                 const now = new Date();
                                                 const start = new Date(now.getTime() + 5 * 60 * 1000); // +5 минут
                                                 const event = await addEventToCalendar({
-                                                    title: '🏠 Тест R Match — проверка синхронизации',
+                                                    title: '🏠 Тест R Match - проверка синхронизации',
                                                     description: `Тестовое событие создано ${now.toLocaleString('ru-RU')}`,
                                                     startDateTime: start.toISOString(),
                                                     durationMinutes: 30,

@@ -311,7 +311,6 @@ export function AdGenerator({ property, currentUser, agent, onClose }) {
                                     fontSize: 14,
                                     lineHeight: 1.6,
                                     resize: 'none',
-                                    outline: 'none',
                                     boxSizing: 'border-box',
                                     transition: 'border-color 0.15s'
                                 }}

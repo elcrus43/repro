@@ -24,7 +24,7 @@ export function RequireAdmin({ children }) {
   }
 
   if (state.currentUser.role !== 'admin') {
-    // Не администратор — на главную
+    // Не администратор - на главную
     return <Navigate to="/" replace />;
   }
 

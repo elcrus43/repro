@@ -12,7 +12,7 @@ function fileToBase64(file) {
   return new Promise((resolve, reject) => {
     const reader = new FileReader();
     reader.onload = () => {
-      // Убираем "data:image/jpeg;base64," — нужна только сама строка
+      // Убираем "data:image/jpeg;base64," - нужна только сама строка
       const base64 = reader.result.split(',')[1];
       resolve(base64);
     };
@@ -251,12 +251,12 @@ export function PassportScanModal({ isOpen, onClose, onExtracted }) {
                 <div style={{ lineHeight: 1.6 }}>
                   {scanPage === 'main' ? (
                     <>
-                      <strong>Сфотографируйте разворот 2-3</strong> — страница с фото и данными.<br />
+                      <strong>Сфотографируйте разворот 2-3</strong> - страница с фото и данными.<br />
                       Держите паспорт ровно, избегайте бликов на ламинате. Весь текст должен быть чётким.
                     </>
                   ) : (
                     <>
-                      <strong>Сфотографируйте страницу 5</strong> — «Место жительства».<br />
+                      <strong>Сфотографируйте страницу 5</strong> - «Место жительства».<br />
                       Убедитесь что штамп с адресом полностью виден и не смазан.
                     </>
                   )}
@@ -379,7 +379,7 @@ export function PassportScanModal({ isOpen, onClose, onExtracted }) {
             <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
               <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
                 <CheckCircle size={18} color="#10b981" />
-                <span style={{ fontSize: 14, fontWeight: 700, color: '#0f172a' }}>Данные распознаны — проверьте и исправьте</span>
+                <span style={{ fontSize: 14, fontWeight: 700, color: '#0f172a' }}>Данные распознаны - проверьте и исправьте</span>
               </div>
 
               <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>

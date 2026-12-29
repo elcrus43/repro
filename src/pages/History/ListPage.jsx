@@ -924,7 +924,7 @@ export function ListPage() {
                                             }}>{s.isDeal ? (s.status === 'completed' ? 'Завершена' : 'В работе') : getEventStatusLabel(s.event_type, s.status)}</div>
                                         </div>
                                         <div style={{ fontSize: 14, fontWeight: 600, color: 'var(--text)', marginBottom: 2 }}>
-                                            {s.title || (eventTypeLabels[s.event_type] || 'Событие')}{clientNames ? ` — ${clientNames}` : ''}
+                                            {s.title || (eventTypeLabels[s.event_type] || 'Событие')}{clientNames ? ` - ${clientNames}` : ''}
                                         </div>
                                         <div style={{ fontSize: 12, color: 'var(--text-muted)', fontWeight: 300 }}>{prop?.address || 'Объект не указан'}</div>
                                     </div>

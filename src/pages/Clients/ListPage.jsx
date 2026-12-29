@@ -243,7 +243,7 @@ export function ListPage() {
 
     return (
         <div className="page fade-in" style={{ paddingBottom: 100 }}>
-            {/* Premium Sticky Topbar — Open Design */}
+            {/* Premium Sticky Topbar - Open Design */}
             <div className="topbar sticky list-topbar" style={{ 
                 background: 'var(--topbar-bg)', 
                 backdropFilter: 'blur(24px) saturate(180%)',

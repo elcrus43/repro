@@ -227,7 +227,7 @@ export function EgrnScanModal({ isOpen, onClose, onApplyProperty, onApplyOwner }
         <div style={{display:'flex',alignItems:'center',justifyContent:'space-between'}}>
           <div>
             <div style={{fontFamily:"'Medeo Sans',ui-sans-serif,sans-serif",fontSize:20,fontWeight:500,color:'var(--text)'}}>📄 Сканер ЕГРН</div>
-            <div style={{fontSize:13,color:'var(--text-secondary)',marginTop:2}}>Загрузите выписку из ЕГРН — PDF или скриншот</div>
+            <div style={{fontSize:13,color:'var(--text-secondary)',marginTop:2}}>Загрузите выписку из ЕГРН - PDF или скриншот</div>
           </div>
           <button onClick={onClose} style={{...btnBase,width:36,height:36,borderRadius:10,background:'var(--bg-light)',display:'flex',alignItems:'center',justifyContent:'center',color:'var(--text-secondary)'}}>
             <X size={18}/>
@@ -249,7 +249,7 @@ export function EgrnScanModal({ isOpen, onClose, onApplyProperty, onApplyOwner }
                 <div style={{display:'flex',flexDirection:'column',alignItems:'center',gap:10}}>
                   <Upload size={36} style={{color:'var(--text-secondary)',opacity:0.5}}/>
                   <div style={{fontWeight:500,color:'var(--text)',fontSize:15}}>Загрузить выписку ЕГРН</div>
-                  <div style={{fontSize:12,color:'var(--text-secondary)'}}>PDF, JPG, PNG — до 20 МБ</div>
+                  <div style={{fontSize:12,color:'var(--text-secondary)'}}>PDF, JPG, PNG - до 20 МБ</div>
                 </div>
               )}
             </div>

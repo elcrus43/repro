@@ -130,7 +130,7 @@ export function SelectionPresentationModal({
       const address = item.address || item.city || 'Адрес по запросу';
       const complex = item.residential_complex || item.developer || '';
 
-      text += `${idx + 1}. ${complex ? `${complex} — ` : ''}${address}\n`;
+      text += `${idx + 1}. ${complex ? `${complex} - ` : ''}${address}\n`;
       text += `💰 Цена: ${price ? `${formatNumber(price)} ₽` : 'По запросу'}`;
       if (showPriceSqm && item.price && item.area_total) {
         text += ` (${formatNumber(Math.round(item.price / item.area_total))} ₽/м²)`;
@@ -170,7 +170,7 @@ export function SelectionPresentationModal({
     activeItems.forEach((item, idx) => {
       const price = item.price || item.price_from;
       const address = item.address || item.city || '';
-      text += `${idx + 1}. ${address} — ${price ? `${formatNumber(price)} ₽` : 'по запросу'}\n`;
+      text += `${idx + 1}. ${address} - ${price ? `${formatNumber(price)} ₽` : 'по запросу'}\n`;
       if (item.link) text += `${item.link}\n`;
     });
     text += `\nБуду рад ответить на вопросы!`;
@@ -188,7 +188,7 @@ export function SelectionPresentationModal({
     activeItems.forEach((item, idx) => {
       const price = item.price || item.price_from;
       const address = item.address || item.city || '';
-      text += `${idx + 1}. ${address} — ${price ? `${formatNumber(price)} ₽` : 'по запросу'}\n`;
+      text += `${idx + 1}. ${address} - ${price ? `${formatNumber(price)} ₽` : 'по запросу'}\n`;
       if (item.link) text += `${item.link}\n`;
     });
     const tgUrl = `https://t.me/share/url?text=${encodeURIComponent(text)}&url=${encodeURIComponent(window.location.origin)}`;
@@ -600,7 +600,7 @@ export function SelectionPresentationModal({
             {/* Document Footer */}
             <footer className="presentation-footer">
               <div className="footer-left">
-                <strong>Realtor Match (REA CRM)</strong> — Профессиональная система подбора и совпадений объектов
+                <strong>Realtor Match (REA CRM)</strong> - Профессиональная система подбора и совпадений объектов
               </div>
               <div className="footer-right">
                 Цены и условия действительны на дату формирования: {new Date().toLocaleDateString('ru-RU')}

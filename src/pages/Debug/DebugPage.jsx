@@ -4,7 +4,7 @@ import { authService } from '../../lib/auth';
 import { buildApiUrl } from '../../lib/apiConfig';
 
 /**
- * /debug — диагностическая страница для выявления проблем с данными на базе Neon PostgreSQL.
+ * /debug - диагностическая страница для выявления проблем с данными на базе Neon PostgreSQL.
  * Доступна без авторизации. Открыть: https://your-app.vercel.app/#/debug
  */
 export default function DebugPage() {

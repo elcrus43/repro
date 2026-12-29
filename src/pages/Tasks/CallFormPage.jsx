@@ -92,7 +92,7 @@ export function CallFormPage() {
             realtor_id: state.currentUser?.id,
             client_id: form.client_id,
             property_id: null,
-            title: `Позвонить — ${client?.full_name || ''}`,
+            title: `Позвонить - ${client?.full_name || ''}`,
             description: form.description || '',
             due_date: parseLocalDateTime(form.due_date)?.toISOString() || new Date().toISOString(),
             status: form.status,

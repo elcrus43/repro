@@ -5,7 +5,7 @@ import { ChevronLeft, Calculator, FileText, ExternalLink } from 'lucide-react';
 import { estimateOffline } from '../../utils/estimation';
 
 /**
- * Оценка стоимости — работает полностью офлайн (без внешнего backend).
+ * Оценка стоимости - работает полностью офлайн (без внешнего backend).
  * Расчёт: src/utils/estimation.js (estimateOffline).
  * PDF собирается на клиенте через html2canvas + jspdf.
  */

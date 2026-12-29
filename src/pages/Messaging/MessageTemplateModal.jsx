@@ -64,7 +64,7 @@ export function MessageTemplateModal({ isOpen, onClose, context }) {
             }
         } catch (e) {
             console.error('[message-template] render failed:', e);
-            // Если сервер отвалился — пробуем локально по тексту шаблона
+            // Если сервер отвалился - пробуем локально по тексту шаблона
             if (template.body) {
                 const text = renderMessageLocally(template.body, context);
                 setRendered(buildMessageLinks(text, context));
@@ -103,7 +103,7 @@ export function MessageTemplateModal({ isOpen, onClose, context }) {
                         {offline && (
                             <div style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '8px 12px', borderRadius: 10, background: 'var(--danger-light)', color: 'var(--danger)', fontSize: 11, fontWeight: 600, marginBottom: 14 }}>
                                 <WifiOff size={14} />
-                                Сервер недоступен — используется локальный шаблон
+                                Сервер недоступен - используется локальный шаблон
                             </div>
                         )}
 

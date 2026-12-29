@@ -1510,7 +1510,7 @@ export function FormPage() {
                                     )}
                                 </div>
 
-                                {/* Адрес регистрации — подсказки DaData / КЛАДР / ФИАС */}
+                                {/* Адрес регистрации - подсказки DaData / КЛАДР / ФИАС */}
                                 <div className="form-group" style={{ marginBottom: 0 }}>
                                     <label className="form-label" style={{ fontSize: 11, marginBottom: 4 }}>Адрес регистрации (DaData / ФИАС)</label>
                                     <AddressAutocomplete
@@ -1557,7 +1557,7 @@ export function FormPage() {
                         {showBank && (
                             <div className="fade-in" style={{ display: 'flex', flexDirection: 'column', gap: 10, marginTop: 20 }}>
 
-                                {/* Получатель — полная строка */}
+                                {/* Получатель - полная строка */}
                                 <div className="form-group" style={{ marginBottom: 0 }}>
                                     <label className="form-label" style={{ fontSize: 11, marginBottom: 4 }}>ФИО / Название получателя</label>
                                     <input
@@ -1569,7 +1569,7 @@ export function FormPage() {
                                     />
                                 </div>
 
-                                {/* Банк — полная строка */}
+                                {/* Банк - полная строка */}
                                 <div className="form-group" style={{ marginBottom: 0 }}>
                                     <label className="form-label" style={{ fontSize: 11, marginBottom: 4 }}>Банк</label>
                                     <input

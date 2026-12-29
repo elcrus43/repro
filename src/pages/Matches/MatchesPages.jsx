@@ -49,7 +49,7 @@ export function MatchesPage() {
 
     return (
         <div className="page fade-in">
-            {/* Sticky Header — Open Design */}
+            {/* Sticky Header - Open Design */}
             <div className="topbar sticky" style={{ 
                 background: 'var(--topbar-bg)', 
                 backdropFilter: 'blur(24px) saturate(180%)',
@@ -233,13 +233,13 @@ export function MatchDetailPage() {
         // Определяем покупателей из запроса
         const buyerIds = buyer ? [buyer.id] : [];
 
-        // Удаляем совпадение — оно переходит в сделку
+        // Удаляем совпадение - оно переходит в сделку
         dispatch({ type: 'DELETE_MATCH', id: match.id });
 
         navigate('/tasks', {
             state: {
                 prefillDeal: {
-                    title: `Сделка: ${prop?.address || prop?.city || 'Объект'} — ${buyer?.full_name || 'Покупатель'}`,
+                    title: `Сделка: ${prop?.address || prop?.city || 'Объект'} - ${buyer?.full_name || 'Покупатель'}`,
                     seller_ids: sellerIds,
                     buyer_ids: buyerIds,
                     property_id: prop?.id || '',
@@ -377,7 +377,7 @@ export function MatchDetailPage() {
                         <div className="font-oswald" style={{ fontWeight: 300, fontSize: 20, marginBottom: 4 }}>{buyer.full_name}</div>
                         {req && (
                             <>
-                                <div style={{ fontSize: 14, fontWeight: 300, marginBottom: 4 }}>Бюджет: {req.budget_min ? `${formatPrice(req.budget_min)} — ` : ''}{formatPrice(req.budget_max)}</div>
+                                <div style={{ fontSize: 14, fontWeight: 300, marginBottom: 4 }}>Бюджет: {req.budget_min ? `${formatPrice(req.budget_min)} - ` : ''}{formatPrice(req.budget_max)}</div>
                                 <div style={{ fontSize: 13, color: 'var(--text-secondary)', fontWeight: 200 }}>{req.rooms?.map(r => r === 0 ? 'студия' : `${r}к`).join('/')} · {req.city}</div>
                             </>
                         )}
@@ -429,7 +429,7 @@ export function MatchDetailPage() {
                             </div>
                         )}
 
-                        {/* Кнопка Создать сделку — доступна на любом статусе */}
+                        {/* Кнопка Создать сделку - доступна на любом статусе */}
                         <div style={{ display: 'flex', justifyContent: 'flex-start' }}>
                             <button
                                 className="card-clickable"
