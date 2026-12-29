@@ -1,4 +1,4 @@
-import React, { useState, useMemo, useEffect, useRef } from 'react';
+import React, { useState, useMemo, useEffect, useRef, useCallback } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
 import { useApp } from '../../context/AppContext';
 import { useToastContext } from '../../components/Toast';
@@ -162,7 +162,7 @@ function ClientSearch({ clients, value, onChange, placeholder, onAddNew, addLabe
                             style={{ width: '100%', textAlign: 'left', padding: '10px 14px', background: 'none', border: 'none', fontSize: 13, color: 'var(--text-secondary)', cursor: 'pointer' }}
                             onClick={() => { onChange(null); setOpen(false); setQ(''); }}
                         >
-                            — Не выбрано
+                            - Не выбрано
                         </button>
                         {filtered.map(c => (
                             <button
@@ -410,7 +410,7 @@ export function DocumentsPage() {
     const location = useLocation();
     const { toast } = useToastContext();
 
-    // Если открыли со страницы клиента/сделки — получаем prefill
+    // Если открыли со страницы клиента/сделки - получаем prefill
     const prefill = location.state?.docPrefill || {};
 
     const [selectedCategory, setSelectedCategory] = useState(() => {
@@ -592,14 +592,14 @@ export function DocumentsPage() {
     const agencyName = realtor?.agency_name;
 
     const TEMPLATE_LABELS = {
-        yuss_buy_1: 'АД ЮСС Покупка',
-        agency_sale_1: 'АД ЮСС Продажа',
-        agency_rent_landlord_1: 'АД Найм с наймодателем',
-        services_rent_3party: 'ДОУ Аренда и найм (3-сторонний)',
-        sale: 'Договор купли-продажи',
-        rent: 'Договор аренды',
-        act: 'Акт приема-передачи',
-        key_act: 'Акт приема-передачи ключей',
+        yuss_buy_1: 'ЮСС ПОК 1',
+        agency_sale_1: 'ЮСС ПРОД 1',
+        agency_rent_landlord_1: 'НАЙМ С СОБ 1',
+        services_rent_3party: 'ДОУ С СОБ 1',
+        sale: 'ДКП',
+        rent: 'ДА',
+        act: 'АПП КВ',
+        key_act: 'АПП ключ',
     };
 
     const linkedDeal = prefill.dealId
@@ -893,7 +893,7 @@ export function DocumentsPage() {
 
     useEffect(() => {
         setFmsSuggestions([]);
-    }, [focusedPrincipalIndex, activeClient?.id]);
+    }, [focusedPrincipalIdx, activeClient?.id]);
 
     /* ── Обогащенные клиенты для живого предпросмотра ───────────────────────── */
     const enrichedPrincipals = useMemo(() => {
@@ -1203,7 +1203,7 @@ export function DocumentsPage() {
                 buyer = state.clients.find(c => buyerIds.includes(String(c.id))) || null;
                 property = state.properties.find(p => String(p.id) === String(deal.property_id)) || null;
 
-                // Если продавца нет прямо в сделке, но есть объект недвижимости — берем собственника объекта
+                // Если продавца нет прямо в сделке, но есть объект недвижимости - берем собственника объекта
                 if (!seller && property) {
                     const propOwners = parsePgArray(property.client_ids);
                     const ownerIds = propOwners.length > 0 ? propOwners : (property.client_id ? [String(property.client_id)] : []);
@@ -1525,7 +1525,7 @@ export function DocumentsPage() {
                     isClientProp,
                     full_name: (isClientProp ? '★ [Объект клиента] ' : '') +
                         [p.address, p.city].filter(Boolean).join(', ') + 
-                        (p.price ? ` — ${p.price.toLocaleString()} ₽` : ''),
+                        (p.price ? ` - ${p.price.toLocaleString()} ₽` : ''),
                 };
             })
             .sort((a, b) => (b.isClientProp ? 1 : 0) - (a.isClientProp ? 1 : 0));
@@ -1735,7 +1735,7 @@ export function DocumentsPage() {
                         <FileText size={16} color="var(--primary)" style={{ flexShrink: 0 }} />
                         <span>
                             Документ будет привязан к сделке <b style={{ color: 'var(--text)' }}>{linkedDeal.title}</b>
-                            {prefill.template ? ` — ${TEMPLATE_LABELS[prefill.template] || 'документ'}` : ''}
+                            {prefill.template ? ` - ${TEMPLATE_LABELS[prefill.template] || 'документ'}` : ''}
                         </span>
                     </div>
                 )}
@@ -1806,7 +1806,6 @@ export function DocumentsPage() {
                                     display: 'flex', alignItems: 'center', gap: 6, flexShrink: 0
                                 }}
                             >
-                                {TEMPLATE_ICONS[t.key]}
                                 {TEMPLATE_LABELS[t.key] || t.title}
                             </button>
                         ))}
@@ -1921,7 +1920,7 @@ export function DocumentsPage() {
                                 </div>
                             </div>
 
-                            {/* Режим — из сделки */}
+                            {/* Режим - из сделки */}
                             {sourceMode === 'deal' && (
                                 <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
                                     <label style={{ fontSize: 11, color: 'var(--text-secondary)' }}>Выберите сделку</label>
@@ -1940,26 +1939,14 @@ export function DocumentsPage() {
                                 </div>
                             )}
 
-                    {/* Режим — вручную */}
+                    {/* Режим - вручную */}
                     {sourceMode === 'manual' && (
                         <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
                             {isServicesRent3Party ? (
                                 <div>
-                                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 4 }}>
-                                        <label style={{ fontSize: 12, color: 'var(--text-secondary)' }}>
-                                            Заказчик (Клиент / Наниматель / Арендатор)
-                                        </label>
-                                        <button
-                                            type="button"
-                                            onClick={() => setQuickModalConfig({ isOpen: true, role: 'buyer', initialName: '' })}
-                                            style={{
-                                                background: 'none', border: 'none', color: 'var(--primary)',
-                                                fontSize: 12, fontWeight: 600, cursor: 'pointer', display: 'flex', alignItems: 'center', gap: 4
-                                            }}
-                                        >
-                                            <Plus size={13} /> Создать клиента
-                                        </button>
-                                    </div>
+                                    <label style={{ fontSize: 12, color: 'var(--text-secondary)', display: 'block', marginBottom: 4 }}>
+                                        Заказчик (Клиент / Наниматель / Арендатор)
+                                    </label>
                                     <ClientSearch
                                         clients={state.clients}
                                         value={buyerId || sellerId}
@@ -1978,21 +1965,9 @@ export function DocumentsPage() {
                                 </div>
                             ) : (selectedTemplate === 'agency_sale_1' || selectedTemplate === 'agency_rent_landlord_1') ? (
                                 <div>
-                                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 4 }}>
-                                        <label style={{ fontSize: 12, color: 'var(--text-secondary)' }}>
-                                            {selectedTemplate === 'agency_rent_landlord_1' ? 'Принципал (Наймодатель / Собственник)' : 'Принципал (Продавец / Собственник)'}
-                                        </label>
-                                        <button
-                                            type="button"
-                                            onClick={() => setQuickModalConfig({ isOpen: true, role: 'seller', initialName: '', mode: 'replace' })}
-                                            style={{
-                                                background: 'none', border: 'none', color: 'var(--primary)',
-                                                fontSize: 12, fontWeight: 600, cursor: 'pointer', display: 'flex', alignItems: 'center', gap: 4
-                                            }}
-                                        >
-                                            <Plus size={13} /> Создать клиента
-                                        </button>
-                                    </div>
+                                    <label style={{ fontSize: 12, color: 'var(--text-secondary)', display: 'block', marginBottom: 4 }}>
+                                        {selectedTemplate === 'agency_rent_landlord_1' ? 'Принципал (Наймодатель / Собственник)' : 'Принципал (Продавец / Собственник)'}
+                                    </label>
                                     <ClientSearch
                                         clients={state.clients}
                                         value={coPrincipalIds[0] || sellerId || buyerId}
@@ -2022,21 +1997,9 @@ export function DocumentsPage() {
                                 </div>
                             ) : selectedTemplate === 'yuss_buy_1' ? (
                                 <div>
-                                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 4 }}>
-                                        <label style={{ fontSize: 12, color: 'var(--text-secondary)' }}>
-                                            Принципал (Покупатель)
-                                        </label>
-                                        <button
-                                            type="button"
-                                            onClick={() => setQuickModalConfig({ isOpen: true, role: 'buyer', initialName: '', mode: 'replace' })}
-                                            style={{
-                                                background: 'none', border: 'none', color: 'var(--primary)',
-                                                fontSize: 12, fontWeight: 600, cursor: 'pointer', display: 'flex', alignItems: 'center', gap: 4
-                                            }}
-                                        >
-                                            <Plus size={13} /> Создать клиента
-                                        </button>
-                                    </div>
+                                    <label style={{ fontSize: 12, color: 'var(--text-secondary)', display: 'block', marginBottom: 4 }}>
+                                        Принципал (Покупатель)
+                                    </label>
                                     <ClientSearch
                                         clients={state.clients}
                                         value={coPrincipalIds[0] || buyerId || sellerId}
@@ -2060,21 +2023,9 @@ export function DocumentsPage() {
                             ) : (
                                 <>
                                     <div>
-                                        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 4 }}>
-                                            <label style={{ fontSize: 12, color: 'var(--text-secondary)' }}>
-                                                {selectedTemplate === 'rent' ? 'Наймодатель (продавец/арендодатель)' : 'Продавец / Клиент'}
-                                            </label>
-                                            <button
-                                                type="button"
-                                                onClick={() => setQuickModalConfig({ isOpen: true, role: 'seller', initialName: '' })}
-                                                style={{
-                                                    background: 'none', border: 'none', color: 'var(--primary)',
-                                                    fontSize: 12, fontWeight: 600, cursor: 'pointer', display: 'flex', alignItems: 'center', gap: 4
-                                                }}
-                                            >
-                                                <Plus size={13} /> Создать
-                                            </button>
-                                        </div>
+                                        <label style={{ fontSize: 12, color: 'var(--text-secondary)', display: 'block', marginBottom: 4 }}>
+                                            {selectedTemplate === 'rent' ? 'Наймодатель (продавец/арендодатель)' : 'Продавец / Клиент'}
+                                        </label>
                                         <ClientSearch
                                             clients={state.clients}
                                             value={sellerId}
@@ -2092,21 +2043,9 @@ export function DocumentsPage() {
                                     </div>
 
                                     <div>
-                                        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 4 }}>
-                                            <label style={{ fontSize: 12, color: 'var(--text-secondary)' }}>
-                                                {selectedTemplate === 'rent' ? 'Наниматель (покупатель/арендатор)' : 'Покупатель'}
-                                            </label>
-                                            <button
-                                                type="button"
-                                                onClick={() => setQuickModalConfig({ isOpen: true, role: 'buyer', initialName: '' })}
-                                                style={{
-                                                    background: 'none', border: 'none', color: 'var(--primary)',
-                                                    fontSize: 12, fontWeight: 600, cursor: 'pointer', display: 'flex', alignItems: 'center', gap: 4
-                                                }}
-                                            >
-                                                <Plus size={13} /> Создать
-                                            </button>
-                                        </div>
+                                        <label style={{ fontSize: 12, color: 'var(--text-secondary)', display: 'block', marginBottom: 4 }}>
+                                            {selectedTemplate === 'rent' ? 'Наниматель (покупатель/арендатор)' : 'Покупатель'}
+                                        </label>
                                         <ClientSearch
                                             clients={state.clients}
                                             value={buyerId}
@@ -2914,7 +2853,7 @@ export function DocumentsPage() {
                                         />
                                     </div>
                                     <div style={{ gridColumn: '1 / -1' }}>
-                                        <div style={{ fontSize: 10.5, color: 'var(--text-secondary)', marginBottom: 2 }}>Стоимость (₽) — п. 1.1.1</div>
+                                        <div style={{ fontSize: 10.5, color: 'var(--text-secondary)', marginBottom: 2 }}>Стоимость (₽) - п. 1.1.1</div>
                                         <input
                                             id="doc-input-prop-price"
                                             className="doc-input-sm"
@@ -3296,7 +3235,7 @@ export function DocumentsPage() {
                                     {/* Стандартный агентский договор */}
                                     <div>
                                         <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 10.5, marginBottom: 2 }}>
-                                            <span style={{ color: 'var(--text-secondary)' }}>Вознаграждение агента (₽) — п. 3.1</span>
+                                            <span style={{ color: 'var(--text-secondary)' }}>Вознаграждение агента (₽) - п. 3.1</span>
                                             {commission?.trim() ? <span style={{ color: '#10b981' }}>✓ Указано</span> : <span style={{ color: '#d97706' }}>● Заполнить</span>}
                                         </div>
                                         <input
@@ -3331,7 +3270,7 @@ export function DocumentsPage() {
 
                                     <div>
                                         <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 10.5, marginBottom: 2 }}>
-                                            <span style={{ color: 'var(--text-secondary)' }}>Срок договора (до даты) — п. 5.1</span>
+                                            <span style={{ color: 'var(--text-secondary)' }}>Срок договора (до даты) - п. 5.1</span>
                                             {contractEndDate ? <span style={{ color: '#10b981' }}>✓ Выбран</span> : <span style={{ color: '#d97706' }}>● Выбрать</span>}
                                         </div>
                                         <input
@@ -3801,10 +3740,11 @@ export function DocumentsPage() {
                             onClick={handlePreviewClick}
                             onInput={() => setHasManualEdits(true)}
                             style={{
+                                position: 'relative',
                                 background: 'var(--surface)',
                                 color: 'var(--text)',
                                 borderRadius: 18,
-                                padding: '36px 40px',
+                                padding: '24px 40px 36px',
                                 border: isEditMode ? '2px dashed var(--primary)' : '1px solid var(--border)',
                                 boxShadow: isEditMode ? '0 0 0 4px rgba(0,102,255,0.08)' : '0 4px 24px rgba(0,0,0,0.04)',
                                 fontFamily: (isAgencyContract || selectedTemplate === 'key_act') ? 'Arial, Helvetica, sans-serif' : 'Georgia, Cambria, "Times New Roman", serif',
@@ -3816,6 +3756,28 @@ export function DocumentsPage() {
                                 transition: 'border 0.2s, box-shadow 0.2s',
                             }}
                         >
+                            {TEMPLATE_LABELS[selectedTemplate] && (
+                                <div
+                                    contentEditable={false}
+                                    style={{
+                                        position: 'absolute',
+                                        top: 14,
+                                        right: 18,
+                                        padding: '2px 7px',
+                                        borderRadius: 4,
+                                        border: '1px solid rgba(71, 85, 105, 0.38)',
+                                        color: 'rgba(71, 85, 105, 0.75)',
+                                        fontSize: 10,
+                                        fontWeight: 700,
+                                        letterSpacing: '0.06em',
+                                        lineHeight: 1.3,
+                                        userSelect: 'none',
+                                        pointerEvents: 'none',
+                                    }}
+                                >
+                                    {TEMPLATE_LABELS[selectedTemplate]}
+                                </div>
+                            )}
                             {hydratedCustomTemplateHtml ? (
                                 <div dangerouslySetInnerHTML={{ __html: hydratedCustomTemplateHtml }} />
                             ) : (
@@ -4096,6 +4058,18 @@ function AgencyPrincipalsSignaturesPreview({ principalsList, data, compact = fal
 
 /* ─── Структурированный предпросмотр документов ───────────────────────────── */
 
+function AgencyLogoPreview({ alt = 'ЮСС Риэлти', width = 150, height = 124, boxHeight = 50, marginTop = -22, marginBottom = 10 }) {
+    return (
+        <div style={{ display: 'flex', justifyContent: 'flex-start', height: boxHeight, overflow: 'hidden', marginBottom }}>
+            <img
+                src={`data:image/png;base64,${YUSS_BUY_1_LOGO_BASE64}`}
+                alt={alt}
+                style={{ width, height, objectFit: 'contain', marginTop, display: 'block' }}
+            />
+        </div>
+    );
+}
+
 function DocumentPreview({ template, data, highlight = true, onFocusPrincipal }) {
     const { seller, buyer, property, realtor, agencyName, deal } = data;
     const isAgencySaleTpl = template === 'agency_sale_1' || template === 'agency_rent_landlord_1' || template === 'key_act';
@@ -4114,6 +4088,14 @@ function DocumentPreview({ template, data, highlight = true, onFocusPrincipal })
         if (isNaN(dt.getTime())) return '';
         return dt.toLocaleDateString('ru-RU', { year: 'numeric', month: 'long', day: 'numeric' });
     }
+    function fContractDate(d) {
+        if (!d) return '';
+        const dt = new Date(d);
+        if (isNaN(dt.getTime())) return '';
+        const parts = dt.toLocaleDateString('ru-RU', { year: 'numeric', month: 'long', day: '2-digit' }).split(' ');
+        if (parts.length < 3) return fDate(d);
+        return `«${parts[0]}» ${parts.slice(1).join(' ')}`;
+    }
     function fPrice(p) {
         if (!p && p !== 0) return '';
         const n = Number(String(p).replace(/\D/g, ''));
@@ -4127,8 +4109,8 @@ function DocumentPreview({ template, data, highlight = true, onFocusPrincipal })
     const address = f(property?.address || property?.city);
     const area = property?.area_total ? `${property.area_total} кв.м.` : '';
     const price = fPrice(deal?.price || property?.price);
-    const dealDate = fDate(deal?.deal_date);
-    const today = fDate(deal?.deal_date || new Date().toISOString());
+    const dealDate = fContractDate(deal?.deal_date);
+    const today = fContractDate(deal?.deal_date || new Date().toISOString());
 
     const isAgencySale = template === 'agency_sale_1';
     const principal = isAgencySale ? (seller || buyer) : (buyer || seller);
@@ -4177,7 +4159,7 @@ function DocumentPreview({ template, data, highlight = true, onFocusPrincipal })
     const commFormatted = cleanComm > 0 ? cleanComm.toLocaleString('ru-RU') : '';
     const commWords = cleanComm > 0 ? `(${numberToWordsRu(cleanComm)})` : '';
     const rawEndDate = data.contractEndDate || deal?.contract_end_date;
-    const contractEndDate = rawEndDate ? fDate(rawEndDate) : '';
+    const contractEndDate = rawEndDate ? fContractDate(rawEndDate) : '';
 
     // Исполнитель 2 (из профиля или generatorData)
     const rDetails = realtor?.passport_details || {};
@@ -4249,7 +4231,7 @@ function DocumentPreview({ template, data, highlight = true, onFocusPrincipal })
     const s2Formatted = cleanS2 > 0 ? cleanS2.toLocaleString('ru-RU') : '';
     const s2Words = cleanS2 > 0 ? `(${numberToWordsRu(cleanS2)})` : '';
 
-    const customActDate = fDate(data.actDate || deal?.act_date || deal?.deal_date || new Date().toISOString());
+    const customActDate = fContractDate(data.actDate || deal?.act_date || deal?.deal_date || new Date().toISOString());
     const contractNumber = f(data.contractNumber || deal?.contract_number || 'б/н');
 
     /* ── Шаблон: ДОУ Аренда / найм 3-сторонний ──────────────────────────────── */
@@ -4262,7 +4244,7 @@ function DocumentPreview({ template, data, highlight = true, onFocusPrincipal })
 
                 <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 20, fontSize: 14, fontWeight: 500 }}>
                     <span>Город Киров, Кировская область</span>
-                    <span>«<Slot slotId="contract_date" value={today} label="Дата договора" highlight={highlight} />»</span>
+                    <span><Slot slotId="contract_date" value={today} label="Дата договора" highlight={highlight} /></span>
                 </div>
 
                 <p style={{ textIndent: '2.5em', marginBottom: 12, textAlign: 'justify' }}>
@@ -4341,7 +4323,7 @@ function DocumentPreview({ template, data, highlight = true, onFocusPrincipal })
                 </p>
 
                 <p style={{ textIndent: '2.5em', marginBottom: 12, textAlign: 'justify' }}>
-                    1.3. Услуги оказываются Исполнителями в период с момента заключения Договора до «<Slot slotId="contract_end_date" value={contractEndDate} label="Срок договора" inputId="doc-input-contract-end-date" highlight={highlight} />». 
+                    1.3. Услуги оказываются Исполнителями в период с момента заключения Договора до <Slot slotId="contract_end_date" value={contractEndDate} label="Срок договора" inputId="doc-input-contract-end-date" highlight={highlight} />. 
                     Если ни одна из Сторон не заявит о своем намерении прекратить действие договора, то настоящий договор считается возобновленным на тех же условиях и на тот же срок.
                 </p>
 
@@ -4511,16 +4493,16 @@ function DocumentPreview({ template, data, highlight = true, onFocusPrincipal })
                         АКТ ВЫПОЛНЕННЫХ РАБОТ
                     </div>
                     <div style={{ textAlign: 'center', fontSize: 14, marginBottom: 16 }}>
-                        К ДОГОВОРУ № <Slot slotId="contract_number" value={contractNumber} label="Номер договора" inputId="doc-input-contract-number" highlight={highlight} /> от «<Slot slotId="contract_date" value={today} label="Дата договора" highlight={highlight} />»
+                        К ДОГОВОРУ № <Slot slotId="contract_number" value={contractNumber} label="Номер договора" inputId="doc-input-contract-number" highlight={highlight} /> от <Slot slotId="contract_date" value={today} label="Дата договора" highlight={highlight} />
                     </div>
 
                     <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 16, fontSize: 14 }}>
                         <span>г. Киров</span>
-                        <span>«<Slot slotId="act_date" value={customActDate} label="Дата акта" inputId="doc-input-act-date" highlight={highlight} />»</span>
+                        <span><Slot slotId="act_date" value={customActDate} label="Дата акта" inputId="doc-input-act-date" highlight={highlight} /></span>
                     </div>
 
                     <p style={{ textIndent: '2.5em', marginBottom: 8, textAlign: 'justify' }}>
-                        1. Мы, нижеподписавшиеся, составили настоящий акт по факту завершения услуг по Договору об оказании услуг. Исполнители выполнили в полном объеме свои обязательства согласно Договору об оказании услуг № <Slot slotId="contract_number" value={contractNumber} label="Номер договора" highlight={highlight} /> от «<Slot slotId="contract_date" value={today} label="Дата договора" highlight={highlight} />».
+                        1. Мы, нижеподписавшиеся, составили настоящий акт по факту завершения услуг по Договору об оказании услуг. Исполнители выполнили в полном объеме свои обязательства согласно Договору об оказании услуг № <Slot slotId="contract_number" value={contractNumber} label="Номер договора" highlight={highlight} /> от <Slot slotId="contract_date" value={today} label="Дата договора" highlight={highlight} />.
                     </p>
                     <p style={{ textIndent: '2.5em', marginBottom: 8, textAlign: 'justify' }}>
                         2. Заказчик считает услуги полностью выполненными и претензий к сроку выполнения, полноте и качеству услуг не имеет.
@@ -4560,26 +4542,20 @@ function DocumentPreview({ template, data, highlight = true, onFocusPrincipal })
         );
     }
 
-    /* ── Шаблон: Агентский договор — Продажа (1 принципал) ──────────────────── */
+    /* ── Шаблон: Агентский договор - Продажа (1 принципал) ──────────────────── */
     if (template === 'agency_sale_1') {
         return (
             <div>
                 {/* Логотип агентства ЮСС как в шаблоне пользователя */}
-                <div style={{ display: 'flex', justifyContent: 'flex-start', marginBottom: 20 }}>
-                    <img
-                        src={`data:image/png;base64,${YUSS_BUY_1_LOGO_BASE64}`}
-                        alt="ЮСС Риэлти"
-                        style={{ width: 150, height: 124, objectFit: 'contain' }}
-                    />
-                </div>
+                <AgencyLogoPreview />
 
-                <div style={{ textAlign: 'center', fontWeight: 'bold', fontSize: 16, marginBottom: 16, textTransform: 'uppercase', letterSpacing: '0.04em' }}>
+                <div style={{ textAlign: 'center', fontWeight: 'bold', fontSize: 16, marginBottom: 14, textTransform: 'uppercase', letterSpacing: '0.04em' }}>
                     Агентский договор
                 </div>
 
                 <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 20, fontSize: 14, fontWeight: 500 }}>
                     <span>Город Киров, Кировская область</span>
-                    <span>«<Slot slotId="contract_date" value={today} label="Дата договора" highlight={highlight} />»</span>
+                    <span><Slot slotId="contract_date" value={today} label="Дата договора" highlight={highlight} /></span>
                 </div>
 
                 <AgencyPrincipalsPreamblePreview
@@ -4754,21 +4730,15 @@ function DocumentPreview({ template, data, highlight = true, onFocusPrincipal })
         return (
             <div>
                 {/* Логотип агентства ЮСС как в шаблоне пользователя */}
-                <div style={{ display: 'flex', justifyContent: 'flex-start', marginBottom: 20 }}>
-                    <img
-                        src={`data:image/png;base64,${YUSS_BUY_1_LOGO_BASE64}`}
-                        alt="ЮСС Риэлти"
-                        style={{ width: 150, height: 124, objectFit: 'contain' }}
-                    />
-                </div>
+                <AgencyLogoPreview />
 
-                <div style={{ textAlign: 'center', fontWeight: 'bold', fontSize: 16, marginBottom: 16, textTransform: 'uppercase', letterSpacing: '0.04em' }}>
+                <div style={{ textAlign: 'center', fontWeight: 'bold', fontSize: 16, marginBottom: 14, textTransform: 'uppercase', letterSpacing: '0.04em' }}>
                     Агентский договор
                 </div>
 
                 <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 20, fontSize: 14, fontWeight: 500 }}>
                     <span>Город Киров, Кировская область</span>
-                    <span>«<Slot slotId="contract_date" value={today} label="Дата договора" highlight={highlight} />»</span>
+                    <span><Slot slotId="contract_date" value={today} label="Дата договора" highlight={highlight} /></span>
                 </div>
 
                 <AgencyPrincipalsPreamblePreview
@@ -4935,21 +4905,15 @@ function DocumentPreview({ template, data, highlight = true, onFocusPrincipal })
         return (
             <div>
                 {/* Логотип агентства ЮСС как в шаблоне пользователя */}
-                <div style={{ display: 'flex', justifyContent: 'flex-start', marginBottom: 20 }}>
-                    <img
-                        src={`data:image/png;base64,${YUSS_BUY_1_LOGO_BASE64}`}
-                        alt="ЮСС Риэлти"
-                        style={{ width: 150, height: 124, objectFit: 'contain' }}
-                    />
-                </div>
+                <AgencyLogoPreview />
 
-                <div style={{ textAlign: 'center', fontWeight: 'bold', fontSize: 16, marginBottom: 16, textTransform: 'uppercase', letterSpacing: '0.04em' }}>
+                <div style={{ textAlign: 'center', fontWeight: 'bold', fontSize: 16, marginBottom: 14, textTransform: 'uppercase', letterSpacing: '0.04em' }}>
                     Агентский договор
                 </div>
 
                 <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 20, fontSize: 14, fontWeight: 500 }}>
                     <span>Город Киров, Кировская область</span>
-                    <span>«<Slot slotId="contract_date" value={today} label="Дата договора" highlight={highlight} />»</span>
+                    <span><Slot slotId="contract_date" value={today} label="Дата договора" highlight={highlight} /></span>
                 </div>
 
                 <AgencyPrincipalsPreamblePreview
@@ -5089,7 +5053,7 @@ function DocumentPreview({ template, data, highlight = true, onFocusPrincipal })
                 </div>
                 <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 20 }}>
                     <span>г. Киров</span>
-                    <span>«<Slot slotId="deal_date" value={dealDate || today} label="Дата сделки" highlight={highlight} />»</span>
+                    <span><Slot slotId="deal_date" value={dealDate || today} label="Дата сделки" highlight={highlight} /></span>
                 </div>
                 <p style={{ textIndent: '2.5em', marginBottom: 14, textAlign: 'justify' }}>
                     Мы, нижеподписавшиеся:<br/>
@@ -5136,7 +5100,7 @@ function DocumentPreview({ template, data, highlight = true, onFocusPrincipal })
                 </div>
                 <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 20 }}>
                     <span>г. Киров</span>
-                    <span>«<Slot slotId="deal_date" value={dealDate || today} label="Дата" highlight={highlight} />»</span>
+                    <span><Slot slotId="deal_date" value={dealDate || today} label="Дата" highlight={highlight} /></span>
                 </div>
                 <p style={{ textIndent: '2.5em', marginBottom: 14, textAlign: 'justify' }}>
                     Гр. <Slot slotId="seller_name" value={sellerName} label="Наймодатель" highlight={highlight} />, {renderPassportDetails(seller, highlight)}, именуемый(ая) в дальнейшем «Наймодатель», с одной стороны, и<br/>
@@ -5173,7 +5137,7 @@ function DocumentPreview({ template, data, highlight = true, onFocusPrincipal })
 
     /* ── Шаблон: Акт приема-передачи квартиры ───────────────────────────────── */
     if (template === 'act') {
-        const customActDate = fDate(data.actDate || deal?.handover_date || deal?.deal_date) || today;
+        const customActDate = fContractDate(data.actDate || deal?.handover_date || deal?.deal_date) || today;
         const sellerShort = toShortName(seller?.full_name);
         const buyerShort = toShortName(buyer?.full_name);
         const movable = data.movableProperty || property?.movable_property || '';
@@ -5188,7 +5152,7 @@ function DocumentPreview({ template, data, highlight = true, onFocusPrincipal })
                 </div>
                 <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 16 }}>
                     <span>г. Киров</span>
-                    <span>«<Slot slotId="act_date" value={customActDate} label="Дата акта" inputId="doc-input-act-date" highlight={highlight} />»</span>
+                    <span><Slot slotId="act_date" value={customActDate} label="Дата акта" inputId="doc-input-act-date" highlight={highlight} /></span>
                 </div>
 
                 <div style={{ marginBottom: 10, lineHeight: 1.6, textAlign: 'justify' }}>
@@ -5306,7 +5270,7 @@ function DocumentPreview({ template, data, highlight = true, onFocusPrincipal })
 
     /* ── Шаблон: Акт приема-передачи ключей ─────────────────────────────────── */
     if (template === 'key_act') {
-        const customActDate = fDate(data.actDate || deal?.handover_date || deal?.deal_date) || today;
+        const customActDate = fContractDate(data.actDate || deal?.handover_date || deal?.deal_date) || today;
         const keyCity = f(data.city || property?.city || 'г. Киров');
         const keyAgency = f(data.agencyName || realtor?.agency_name || 'ИП Муравьевой Ю.А.');
 
@@ -5321,7 +5285,7 @@ function DocumentPreview({ template, data, highlight = true, onFocusPrincipal })
         const authUnitCode = f(data.authPersonUnitCode || apPass.unit_code || pAuth?.unit_code);
         const authRegAddress = f(data.authPersonRegAddress || apPass.registration_address || authClient?.reg_address || authClient?.address || pAuth?.registration_address);
 
-        // Передающая сторона (Передал): ВСЕГДА физлицо! Если юрлицо — ответственное лицо
+        // Передающая сторона (Передал): ВСЕГДА физлицо! Если юрлицо - ответственное лицо
         const transferrerDisplayName = isLegalEntity
             ? (effectiveAuthName ? `${effectiveAuthName} (ответственное лицо ${companyName || 'организации'})` : `[Ответственное лицо] (${companyName || 'организации'})`)
             : principalName;
@@ -5351,13 +5315,7 @@ function DocumentPreview({ template, data, highlight = true, onFocusPrincipal })
         return (
             <div>
                 {/* Логотип Самолет Плюс */}
-                <div style={{ marginBottom: 12 }}>
-                    <img
-                        src={`data:image/png;base64,${YUSS_BUY_1_LOGO_BASE64}`}
-                        alt="Самолет Плюс"
-                        style={{ width: 140, height: 110, objectFit: 'contain' }}
-                    />
-                </div>
+                <AgencyLogoPreview alt="Самолет Плюс" width={140} height={110} boxHeight={46} marginTop={-20} marginBottom={10} />
 
                 <div style={{ textAlign: 'center', fontWeight: 'bold', fontSize: 18, marginBottom: 18, color: '#000' }}>
                     Акт приема-передачи ключей
@@ -5365,7 +5323,7 @@ function DocumentPreview({ template, data, highlight = true, onFocusPrincipal })
 
                 <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 20 }}>
                     <span><Slot slotId="key_city" value={keyCity} label="Город" fallback="г. Киров" highlight={highlight} /></span>
-                    <span>«<Slot slotId="act_date" value={customActDate} label="Дата составления акта" inputId="doc-input-act-date" highlight={highlight} />»</span>
+                    <span><Slot slotId="act_date" value={customActDate} label="Дата составления акта" inputId="doc-input-act-date" highlight={highlight} /></span>
                 </div>
 
                 <p style={{ marginBottom: 14, lineHeight: 1.6, textAlign: 'justify' }}>
@@ -5415,7 +5373,7 @@ function DocumentPreview({ template, data, highlight = true, onFocusPrincipal })
             </div>
             <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 20 }}>
                 <span>г. Киров</span>
-                <span>«<Slot slotId="contract_date" value={today} label="Дата" highlight={highlight} />»</span>
+                <span><Slot slotId="contract_date" value={today} label="Дата" highlight={highlight} /></span>
             </div>
             <p style={{ textIndent: '2.5em', marginBottom: 14, textAlign: 'justify' }}>
                 Гр. <Slot slotId="principal_name" value={sellerName || principalName} label="Принципал" highlight={highlight} />, {renderPassportDetails(seller || principal, highlight)}, именуемый(ая) в дальнейшем «Принципал», с одной стороны, и<br/>

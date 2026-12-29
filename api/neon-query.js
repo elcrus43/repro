@@ -1,3 +1,4 @@
+/* global process */
 /**
  * api/neon-query.js — Vercel Serverless Function
  *
@@ -368,7 +369,7 @@ export function isPublicQuery(query) {
   if (/^SELECT\s+1$/i.test(cleanQuery)) return true;
 
   // 2. Public Property mini-site details (строгий белый список безопасных публичных полей, без p.* и без произвольных выражений)
-  if (/^SELECT\s+p\.id,\s*p\.title,\s*p\.price,\s*p\.address,\s*p\.city,\s*p\.rooms,\s*p\.area_total,\s*p\.floor,\s*p\.floors_total,\s*p\.property_type,\s*p\.building_type,\s*p\.description,\s*p\.images,\s*p\.cover_image,\s*json_build_object\('full_name',\s*prof\.full_name,\s*'phone',\s*prof\.phone,\s*'agency_name',\s*prof\.agency_name\)\s+as\s+profiles\s+FROM\s+"?properties"?\s+p\s+LEFT\s+JOIN\s+"?profiles"?\s+prof\s+ON\s+p\.\"?realtor_id\"?\s*=\s*prof\.id\s+WHERE\s+p\.id\s*=\s*\$1$/i.test(cleanQuery)) {
+  if (/^SELECT\s+p\.id,\s*p\.title,\s*p\.price,\s*p\.address,\s*p\.city,\s*p\.rooms,\s*p\.area_total,\s*p\.floor,\s*p\.floors_total,\s*p\.property_type,\s*p\.building_type,\s*p\.description,\s*p\.images,\s*p\.cover_image,\s*json_build_object\('full_name',\s*prof\.full_name,\s*'phone',\s*prof\.phone,\s*'agency_name',\s*prof\.agency_name\)\s+as\s+profiles\s+FROM\s+"?properties"?\s+p\s+LEFT\s+JOIN\s+"?profiles"?\s+prof\s+ON\s+p\."?realtor_id"?\s*=\s*prof\.id\s+WHERE\s+p\.id\s*=\s*\$1$/i.test(cleanQuery)) {
     return true;
   }
 
@@ -383,7 +384,7 @@ export function isPublicQuery(query) {
   }
 
   // 5. Public Client matches fetching (строго безопасные поля без комментариев риелтора, без вложенных SQL-выражений)
-  if (/^SELECT\s+m\.id,\s*m\.request_id,\s*m\.property_id,\s*m\.score,\s*m\.match_level,\s*m\.matched_params,\s*m\.mismatched_params,\s*m\.status,\s*json_build_object\((?:'[^']+',\s*pr\.(?:id|price|address|city|rooms|area_total|floor|floors_total|cover_image|property_type|images)(?:,\s*)?)+\)\s+as\s+properties\s+FROM\s+"?matches"?\s+m\s+JOIN\s+"?properties"?\s+pr\s+ON\s+m\.\"?property_id\"?\s*=\s*pr\.id\s+WHERE\s+m\.\"?request_id\"?\s*=\s*ANY\(\$1\)$/i.test(cleanQuery)) {
+  if (/^SELECT\s+m\.id,\s*m\.request_id,\s*m\.property_id,\s*m\.score,\s*m\.match_level,\s*m\.matched_params,\s*m\.mismatched_params,\s*m\.status,\s*json_build_object\((?:'[^']+',\s*pr\.(?:id|price|address|city|rooms|area_total|floor|floors_total|cover_image|property_type|images)(?:,\s*)?)+\)\s+as\s+properties\s+FROM\s+"?matches"?\s+m\s+JOIN\s+"?properties"?\s+pr\s+ON\s+m\."?property_id"?\s*=\s*pr\.id\s+WHERE\s+m\."?request_id"?\s*=\s*ANY\(\$1\)$/i.test(cleanQuery)) {
     return true;
   }
 
@@ -395,7 +396,7 @@ export function isPublicQuery(query) {
   return false;
 }
 
-export async function executeWithRetry(sql, queryText, queryParams = [], maxRetries = 2) {
+export async function executeWithRetry(sql, queryText, queryParams = [], maxRetries = 3) {
   let lastError;
   for (let attempt = 0; attempt <= maxRetries; attempt++) {
     try {
@@ -419,8 +420,9 @@ export async function executeWithRetry(sql, queryText, queryParams = [], maxRetr
       if (!isTransient || attempt === maxRetries) {
         throw err;
       }
-      console.warn(`[neon-query] Transient DB error (attempt ${attempt + 1}/${maxRetries + 1}): ${msg}. Retrying in ${(attempt + 1) * 350}ms...`);
-      await new Promise(res => setTimeout(res, (attempt + 1) * 350));
+      const delay = Math.min((attempt + 1) * 400, 1500);
+      console.warn(`[neon-query] Transient DB error (attempt ${attempt + 1}/${maxRetries + 1}): ${msg}. Retrying in ${delay}ms...`);
+      await new Promise(res => setTimeout(res, delay));
     }
   }
   throw lastError;
@@ -452,7 +454,7 @@ export default async function handler(req, res) {
   }
 
   // ─── Тело запроса ────────────────────────────────────────────
-  const { query: rawQuery, params: rawParams = [], userId, role } = req.body || {};
+  const { query: rawQuery, params: rawParams = [], userId, role: _role } = req.body || {};
 
   if (!rawQuery || typeof rawQuery !== 'string') {
     return res.status(400).json({ data: null, error: 'Missing or invalid query' });
@@ -675,7 +677,7 @@ export default async function handler(req, res) {
       // Auto-bootstrap saved_banners / cross_services tables on first access if missing (42P01)
       if (firstErr?.code === '42P01' && (/\bsaved_banners\b/i.test(query) || /\bcross_services\b/i.test(query))) {
         if (/\bsaved_banners\b/i.test(query)) {
-          await sql(`
+          await sql.query(`
             CREATE TABLE IF NOT EXISTS saved_banners (
               id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
               realtor_id UUID NOT NULL,
@@ -689,10 +691,10 @@ export default async function handler(req, res) {
               created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
             )
           `);
-          await sql(`CREATE INDEX IF NOT EXISTS idx_saved_banners_realtor_kind ON saved_banners(realtor_id, kind, created_at DESC)`);
+          await sql.query(`CREATE INDEX IF NOT EXISTS idx_saved_banners_realtor_kind ON saved_banners(realtor_id, kind, created_at DESC)`);
         }
         if (/\bcross_services\b/i.test(query)) {
-          await sql(`
+          await sql.query(`
             CREATE TABLE IF NOT EXISTS cross_services (
               id TEXT PRIMARY KEY,
               realtor_id UUID,
@@ -713,8 +715,8 @@ export default async function handler(req, res) {
               updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
             )
           `);
-          await sql(`CREATE INDEX IF NOT EXISTS idx_cross_services_realtor ON cross_services(realtor_id, created_at DESC)`);
-          await sql(`CREATE INDEX IF NOT EXISTS idx_cross_services_client ON cross_services(client_id)`);
+          await sql.query(`CREATE INDEX IF NOT EXISTS idx_cross_services_realtor ON cross_services(realtor_id, created_at DESC)`);
+          await sql.query(`CREATE INDEX IF NOT EXISTS idx_cross_services_client ON cross_services(client_id)`);
         }
         rows = await executeWithRetry(sql, query, params);
       } else {
@@ -731,8 +733,13 @@ export default async function handler(req, res) {
     if (pgCode === '23505') clientMessage = 'Запись уже существует (дубликат)';
     else if (pgCode === '23503') clientMessage = `Связанный объект не найден (${err.detail || err.message})`;
     else if (pgCode === '42703') clientMessage = 'Колонка не найдена в базе данных';
-    else if (String(err.message).includes('fetch failed')) {
-      clientMessage = 'Не удалось подключиться к базе данных. Пожалуйста, повторите попытку.';
+    else if (
+      String(err.message).includes('fetch failed') ||
+      String(err.message).includes('connecting to database') ||
+      String(err.message).includes('timeout') ||
+      String(err.message).includes('ECONNRESET')
+    ) {
+      clientMessage = 'Не удалось подключиться к базе данных. Пожалуйста, повторите попытку через пару секунд.';
     }
 
     return res.status(500).json({
