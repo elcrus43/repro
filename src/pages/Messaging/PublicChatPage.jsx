@@ -10,6 +10,7 @@ import { useParams } from 'react-router-dom';
 import { neonDb } from '../../lib/neon';
 import { DealChat } from '../../components/DealChat';
 import { MessageSquare, User, Building2, ShieldCheck, Sparkles } from 'lucide-react';
+import { usePageMeta } from '../../hooks/usePageMeta';
 
 export function PublicChatPage() {
   const { token, dealId: routeDealId, side: routeSide } = useParams();
@@ -17,6 +18,11 @@ export function PublicChatPage() {
   const [resolvedSide, setResolvedSide] = useState(routeSide || 'buyer');
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
+
+  usePageMeta({
+    title: 'Чат по сделке - REA CRM',
+    noindex: true,
+  });
 
   // Гостевое имя и роль из localStorage
   const [guestName, setGuestName] = useState(() => localStorage.getItem('public_chat_guest_name') || '');

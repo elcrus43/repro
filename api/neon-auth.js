@@ -17,6 +17,8 @@ import { neon } from '@neondatabase/serverless';
 import jwt from 'jsonwebtoken';
 import bcrypt from 'bcryptjs';
 import crypto from 'crypto';
+import { applyCors, checkRateLimit as checkIpRateLimit } from './_security.js';
+import { reportSecurityIncident } from './security-alerts.js';
 
 const NEON_DATABASE_URL = process.env.NEON_DATABASE_URL;
 const NEON_JWT_SECRET   = process.env.NEON_JWT_SECRET;
@@ -64,6 +66,7 @@ function recordFailedAttempt(ip, email) {
     record.lockedUntil = now + 15 * 60 * 1000; // Блокировка на 15 минут
   }
   loginAttempts.set(key, record);
+  return record;
 }
 
 function resetFailedAttempts(ip, email) {
@@ -110,9 +113,7 @@ function mapProfile(profile) {
 
 export default async function handler(req, res) {
   // ─── CORS ────────────────────────────────────────────────────
-  res.setHeader('Access-Control-Allow-Origin', '*');
-  res.setHeader('Access-Control-Allow-Methods', 'POST, OPTIONS');
-  res.setHeader('Access-Control-Allow-Headers', 'Content-Type, Authorization');
+  applyCors(req, res, 'POST, OPTIONS');
 
   if (req.method === 'OPTIONS') return res.status(200).end();
   if (req.method !== 'POST') {
@@ -124,7 +125,13 @@ export default async function handler(req, res) {
     return res.status(500).json({ data: null, error: 'Server not configured' });
   }
 
-  const { action, email, password, fullName, token } = req.body || {};
+  const clientIp = getClientIp(req);
+  const ipLimit = checkIpRateLimit('neon-auth-global', clientIp, 40, 60 * 1000);
+  if (!ipLimit.allowed) {
+    return res.status(429).json({ data: null, error: 'Слишком много запросов. Повторите позже.' });
+  }
+
+  const { action, email, password, fullName, token, resetToken } = req.body || {};
 
   if (!action) {
     return res.status(400).json({ data: null, error: 'Missing action' });
@@ -156,7 +163,16 @@ export default async function handler(req, res) {
       const passwordOk = await bcrypt.compare(password, userHash);
 
       if (!rows.length || !rows[0].password_hash || !passwordOk) {
-        recordFailedAttempt(clientIp, email);
+        const rec = recordFailedAttempt(clientIp, email);
+        if (rec.count >= 3) {
+          reportSecurityIncident({
+            type: rec.lockedUntil ? 'LOGIN_BRUTEFORCE_LOCKOUT' : 'FAILED_LOGIN_REPEATED',
+            details: `Неудачных попыток входа: ${rec.count} для ${email.toLowerCase().trim()}`,
+            userId: rows[0]?.id || null,
+            req,
+            dbClient: sql
+          });
+        }
         return res.status(401).json({ data: null, error: 'Неверный email или пароль' });
       }
 
@@ -202,6 +218,10 @@ export default async function handler(req, res) {
 
     // ═══ REGISTER ════════════════════════════════════════════════
     if (action === 'register') {
+      const regLimit = checkIpRateLimit('neon-auth-register', clientIp, 5, 15 * 60 * 1000);
+      if (!regLimit.allowed) {
+        return res.status(429).json({ data: null, error: 'Слишком много попыток регистрации. Попробуйте позже.' });
+      }
       if (!email || !password) {
         return res.status(400).json({ data: null, error: 'Email and password required' });
       }
@@ -352,6 +372,129 @@ export default async function handler(req, res) {
         },
         error: null
       });
+    }
+
+    // ═══ REQUEST SINGLE-USE PASSWORD RESET ═══════════════════════
+    if (action === 'requestPasswordReset') {
+      if (!email) {
+        return res.status(400).json({ data: null, error: 'Email required' });
+      }
+      const normalizedEmail = email.toLowerCase().trim();
+      const resetLimit = checkIpRateLimit('neon-auth-reset-req', `${clientIp}:${normalizedEmail}`, 3, 15 * 60 * 1000);
+      if (!resetLimit.allowed) {
+        return res.status(429).json({ data: null, error: 'Слишком много запросов на сброс пароля. Попробуйте позже.' });
+      }
+
+      // Всегда возвращаем одинаковый ответ, чтобы не раскрывать наличие email в базе
+      const genericResp = {
+        data: { success: true, message: 'Если аккаунт существует, одноразовая ссылка для сброса пароля сформирована.' },
+        error: null
+      };
+
+      const rows = await sql.query(
+        'SELECT id, email, status FROM profiles WHERE email = $1 LIMIT 1',
+        [normalizedEmail]
+      );
+      if (!rows.length || rows[0].status === 'rejected') {
+        return res.status(200).json(genericResp);
+      }
+
+      await sql.query(`
+        CREATE TABLE IF NOT EXISTS password_reset_tokens (
+          id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+          user_id UUID NOT NULL REFERENCES profiles(id) ON DELETE CASCADE,
+          token_hash TEXT NOT NULL UNIQUE,
+          expires_at TIMESTAMPTZ NOT NULL,
+          used_at TIMESTAMPTZ,
+          created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+        )
+      `);
+
+      // Инвалидируем предыдущие неиспользованные ссылки пользователя
+      await sql.query(
+        'UPDATE password_reset_tokens SET used_at = NOW() WHERE user_id = $1 AND used_at IS NULL',
+        [rows[0].id]
+      );
+
+      const rawResetToken = crypto.randomBytes(32).toString('hex');
+      const tokenHash = hashToken(rawResetToken);
+      const expiresAt = new Date(Date.now() + 30 * 60 * 1000); // 30 минут
+
+      await sql.query(
+        `INSERT INTO password_reset_tokens (user_id, token_hash, expires_at) VALUES ($1, $2, $3)`,
+        [rows[0].id, tokenHash, expiresAt.toISOString()]
+      );
+
+      const origin = process.env.APP_URL || 'https://reacrm.ru';
+      const resetLink = `${origin}/#/update-password?reset_token=${rawResetToken}`;
+
+      // Логируем запрос сброса (без самого токена)
+      reportSecurityIncident({
+        type: 'PASSWORD_RESET_REQUESTED',
+        details: `Запрошена одноразовая ссылка сброса пароля для ${normalizedEmail}`,
+        userId: rows[0].id,
+        req,
+        dbClient: sql
+      });
+
+      // Отправляем ссылку только в Telegram-бот владельца, если настроено (в ответ API токен никогда не отдаём)
+      const tgToken = process.env.TELEGRAM_SECURITY_BOT_TOKEN || process.env.ALERT_BOT_TOKEN;
+      const tgChat = process.env.TELEGRAM_SECURITY_CHAT_ID || process.env.REALTOR_CHAT_ID;
+      if (tgToken && tgChat && normalizedEmail === (process.env.ADMIN_EMAIL || 'yelchugin@gmail.com').toLowerCase()) {
+        fetch(`https://api.telegram.org/bot${tgToken}/sendMessage`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            chat_id: tgChat,
+            text: `Одноразовая ссылка сброса пароля REA CRM (действует 30 мин):\n${resetLink}`,
+            disable_web_page_preview: true
+          })
+        }).catch(() => {});
+      }
+
+      return res.status(200).json(genericResp);
+    }
+
+    // ═══ CONFIRM SINGLE-USE PASSWORD RESET ═══════════════════════
+    if (action === 'confirmPasswordReset') {
+      const confirmLimit = checkIpRateLimit('neon-auth-reset-confirm', clientIp, 10, 15 * 60 * 1000);
+      if (!confirmLimit.allowed) {
+        return res.status(429).json({ data: null, error: 'Слишком много попыток. Попробуйте позже.' });
+      }
+      if (!resetToken || typeof resetToken !== 'string' || resetToken.length < 32) {
+        return res.status(400).json({ data: null, error: 'Недействительная ссылка сброса пароля' });
+      }
+      if (!password || password.length < 8) {
+        return res.status(400).json({ data: null, error: 'Новый пароль должен содержать не менее 8 символов' });
+      }
+
+      const tokenHash = hashToken(resetToken);
+      const consumed = await sql.query(
+        `UPDATE password_reset_tokens
+         SET used_at = NOW()
+         WHERE token_hash = $1 AND used_at IS NULL AND expires_at > NOW()
+         RETURNING user_id`,
+        [tokenHash]
+      );
+
+      if (!consumed || !consumed.length) {
+        return res.status(400).json({ data: null, error: 'Ссылка сброса недействительна, истекла или уже использована' });
+      }
+
+      const targetUserId = consumed[0].user_id;
+      const passwordHash = await bcrypt.hash(password, BCRYPT_ROUNDS);
+      await sql.query('UPDATE profiles SET password_hash = $1 WHERE id = $2', [passwordHash, targetUserId]);
+      await sql.query('DELETE FROM user_sessions WHERE user_id = $1', [targetUserId]);
+
+      reportSecurityIncident({
+        type: 'PASSWORD_RESET_COMPLETED',
+        details: 'Пароль успешно сброшен по одноразовой ссылке; все активные сессии отозваны',
+        userId: targetUserId,
+        req,
+        dbClient: sql
+      });
+
+      return res.status(200).json({ data: { success: true }, error: null });
     }
 
     return res.status(400).json({ data: null, error: `Unknown action: ${action}` });

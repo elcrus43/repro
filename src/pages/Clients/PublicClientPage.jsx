@@ -4,6 +4,7 @@ import { neonDb } from '../../lib/neon';
 import { useApp } from '../../context/AppContext';
 import { Home, MapPin, Maximize, Layers, Heart, X, Check } from 'lucide-react';
 import { formatNumber } from '../../utils/format';
+import { usePageMeta } from '../../hooks/usePageMeta';
 
 export function PublicClientPage() {
     const { token } = useParams();
@@ -12,6 +13,11 @@ export function PublicClientPage() {
     const [matches, setMatches] = useState([]);
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState(null);
+
+    usePageMeta({
+        title: 'Персональная подборка - REA CRM',
+        noindex: true,
+    });
 
     const fetchData = useCallback(async () => {
         try {

@@ -15,6 +15,7 @@ import { neon } from '@neondatabase/serverless';
 import jwt from 'jsonwebtoken';
 import crypto from 'crypto';
 import { reportSecurityIncident } from './security-alerts.js';
+import { applyCors, getClientIp, checkRateLimit } from './_security.js';
 
 const NEON_DATABASE_URL = process.env.NEON_DATABASE_URL;
 const NEON_JWT_SECRET   = process.env.NEON_JWT_SECRET;
@@ -430,9 +431,7 @@ export async function executeWithRetry(sql, queryText, queryParams = [], maxRetr
 
 export default async function handler(req, res) {
   // ─── CORS ────────────────────────────────────────────────────
-  res.setHeader('Access-Control-Allow-Origin', '*');
-  res.setHeader('Access-Control-Allow-Methods', 'POST, OPTIONS');
-  res.setHeader('Access-Control-Allow-Headers', 'Content-Type, Authorization');
+  applyCors(req, res, 'POST, OPTIONS');
 
   if (req.method === 'OPTIONS') {
     return res.status(200).end();
@@ -440,6 +439,12 @@ export default async function handler(req, res) {
 
   if (req.method !== 'POST') {
     return res.status(405).json({ data: null, error: 'Method Not Allowed' });
+  }
+
+  const clientIp = getClientIp(req);
+  const rl = checkRateLimit('neon-query', clientIp, 180, 60 * 1000);
+  if (!rl.allowed) {
+    return res.status(429).json({ data: null, error: 'Слишком много запросов. Повторите через минуту.' });
   }
 
   // ─── Конфигурация ────────────────────────────────────────────
@@ -729,9 +734,9 @@ export default async function handler(req, res) {
   } catch (err) {
     console.error('[neon-query] DB error:', err.message);
     const pgCode = err.code;
-    let clientMessage = err.message;
+    let clientMessage = 'Ошибка обработки запроса к базе данных';
     if (pgCode === '23505') clientMessage = 'Запись уже существует (дубликат)';
-    else if (pgCode === '23503') clientMessage = `Связанный объект не найден (${err.detail || err.message})`;
+    else if (pgCode === '23503') clientMessage = 'Связанный объект не найден';
     else if (pgCode === '42703') clientMessage = 'Колонка не найдена в базе данных';
     else if (
       String(err.message).includes('fetch failed') ||

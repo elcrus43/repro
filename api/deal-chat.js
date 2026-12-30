@@ -7,30 +7,9 @@
 
 import { neon } from '@neondatabase/serverless';
 import crypto from 'crypto';
+import { applyCors, getClientIp, checkRateLimit, isSafeRasterDataUrl } from './_security.js';
 
 const NEON_DATABASE_URL = process.env.NEON_DATABASE_URL;
-
-// Простой rate-limiter по IP (макс. 30 запросов в минуту)
-const ipRateLimit = new Map();
-function checkRateLimit(ip) {
-  const now = Date.now();
-  const windowMs = 60 * 1000;
-  const maxReqs = 30;
-  const record = ipRateLimit.get(ip) || { count: 0, resetAt: now + windowMs };
-  if (now > record.resetAt) {
-    record.count = 1;
-    record.resetAt = now + windowMs;
-  } else {
-    record.count += 1;
-  }
-  ipRateLimit.set(ip, record);
-  if (ipRateLimit.size > 2000) {
-    for (const [k, v] of ipRateLimit.entries()) {
-      if (now > v.resetAt) ipRateLimit.delete(k);
-    }
-  }
-  return record.count <= maxReqs;
-}
 
 // Проверка валидности крипто-токена сделки (сырой UUID сделки запрещён как токен)
 export function isValidDealToken(dealId, side, token) {
@@ -42,23 +21,29 @@ export function isValidDealToken(dealId, side, token) {
   const expected1 = `t_sec_${side}_${dealId.substring(0, 8)}_${hash}`;
   if (token === expected1) return true;
 
-  // Формат 2: t_sec_${side}_${dealId}_...
-  if (token.startsWith(`t_sec_${side}_${dealId}_`)) return true;
+  // Формат 2: HMAC-SHA256 токен с серверным секретом (t_sec_${side}_${dealId}_${hmac16})
+  const secret = process.env.NEON_JWT_SECRET;
+  if (secret) {
+    const sig = crypto.createHmac('sha256', secret).update(`${side}:${dealId}`).digest('hex').slice(0, 16);
+    const expected2 = `t_sec_${side}_${dealId}_${sig}`;
+    if (token.length === expected2.length && crypto.timingSafeEqual(Buffer.from(token), Buffer.from(expected2))) {
+      return true;
+    }
+  }
 
   return false;
 }
 
 export default async function handler(req, res) {
-  res.setHeader('Access-Control-Allow-Origin', '*');
-  res.setHeader('Access-Control-Allow-Methods', 'GET, POST, OPTIONS');
-  res.setHeader('Access-Control-Allow-Headers', 'Content-Type, Authorization');
+  applyCors(req, res, 'GET, POST, OPTIONS');
 
   if (req.method === 'OPTIONS') {
     return res.status(200).end();
   }
 
-  const clientIp = (req.headers['x-forwarded-for'] || req.socket?.remoteAddress || 'unknown').split(',')[0].trim();
-  if (!checkRateLimit(clientIp)) {
+  const clientIp = getClientIp(req);
+  const rl = checkRateLimit('deal-chat', clientIp, 30, 60 * 1000);
+  if (!rl.allowed) {
     return res.status(429).json({ error: 'Слишком много запросов. Подождите минуту.' });
   }
 
@@ -129,11 +114,15 @@ export default async function handler(req, res) {
     const ALLOWED_ROLES = new Set(['client', 'lawyer', 'buyer', 'seller', 'agent', 'realtor']);
     const safeRole = ALLOWED_ROLES.has(sender_role) ? sender_role : 'client';
 
-    // Валидация file_url (только https или data:image)
+    // Валидация file_url (только https или безопасный растровый data:image без SVG XSS)
     let safeFileUrl = null;
     if (file_url && typeof file_url === 'string') {
-      if (file_url.startsWith('https://') || file_url.startsWith('data:image/')) {
-        safeFileUrl = file_url.slice(0, 500000);
+      if (file_url.startsWith('https://') && file_url.length <= 2048) {
+        safeFileUrl = file_url;
+      } else if (isSafeRasterDataUrl(file_url, 500000)) {
+        safeFileUrl = file_url;
+      } else {
+        return res.status(400).json({ error: 'Недопустимый тип или размер файла вложения' });
       }
     }
 

@@ -15,6 +15,7 @@ import { neon } from '@neondatabase/serverless';
 import jwt from 'jsonwebtoken';
 import crypto from 'crypto';
 import { searchRealEstateNews, adaptNewsItemForStory, fetchProxiedImage } from './_news-search.js';
+import { applyCors, getClientIp, checkRateLimit } from './_security.js';
 
 const GEMINI_API_KEY = process.env.GEMINI_API_KEY || process.env.VITE_GEMINI_API_KEY;
 const ZHIPU_API_KEY = process.env.ZHIPU_API_KEY || process.env.VITE_ZHIPU_API_KEY;
@@ -36,9 +37,7 @@ export const config = {
 
 export default async function handler(req, res) {
   // CORS
-  res.setHeader('Access-Control-Allow-Origin', '*');
-  res.setHeader('Access-Control-Allow-Methods', 'POST, OPTIONS');
-  res.setHeader('Access-Control-Allow-Headers', 'Content-Type, Authorization');
+  applyCors(req, res, 'POST, OPTIONS');
 
   if (req.method === 'OPTIONS') {
     return res.status(200).end();
@@ -46,6 +45,11 @@ export default async function handler(req, res) {
 
   if (req.method !== 'POST') {
     return res.status(405).json({ error: 'Method Not Allowed' });
+  }
+
+  const rl = checkRateLimit('ai-proxy', getClientIp(req), 60, 60 * 1000);
+  if (!rl.allowed) {
+    return res.status(429).json({ error: 'Слишком много AI-запросов. Подождите минуту.' });
   }
 
   const { action } = req.body;

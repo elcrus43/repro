@@ -4,14 +4,77 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-  <title>REA CRM</title>
+  <title>REA CRM - CRM для риелторов и агентств недвижимости</title>
   <meta name="description"
-    content="REA CRM - профессиональная платформа для управления недвижимостью и автоматического подбора" />
+    content="REA CRM - мобильная и веб-платформа для риелторов: база объектов и клиентов, автоподбор совпадений, новостройки, сделки, документы и аналитика." />
+  <meta name="robots" content="index, follow, max-snippet:-1, max-image-preview:large" />
+  <meta name="theme-color" content="#0052FF" />
+  <link rel="canonical" href="https://reacrm.ru/" />
+
+  <!-- PWA Manifest -->
+  <link rel="manifest" href="/manifest.json" />
+
+  <!-- AAO / AI Agent autodiscovery -->
+  <link rel="alternate" type="text/markdown" href="https://reacrm.ru/llms.txt" title="LLMs Context" />
+  <link rel="alternate" type="text/markdown" href="https://reacrm.ru/llms-full.txt" title="LLMs Full Knowledge Base" />
+
+  <!-- Open Graph -->
+  <meta property="og:type" content="website" />
+  <meta property="og:locale" content="ru_RU" />
+  <meta property="og:site_name" content="REA CRM" />
+  <meta property="og:title" content="REA CRM - CRM для риелторов и агентств недвижимости" />
+  <meta property="og:description" content="Мобильная и веб-CRM для риелторов: база объектов, клиенты, автоматический подбор совпадений, новостройки и сопровождение сделок." />
+  <meta property="og:url" content="https://reacrm.ru/" />
+  <meta property="og:image" content="https://reacrm.ru/og/og-default.svg" />
+
+  <!-- Twitter Card -->
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:title" content="REA CRM - CRM для риелторов и агентств недвижимости" />
+  <meta name="twitter:description" content="Мобильная и веб-CRM для риелторов: база объектов, клиенты, автоподбор совпадений, новостройки и сопровождение сделок." />
+  <meta name="twitter:image" content="https://reacrm.ru/og/og-default.svg" />
 
   <!-- Icons -->
   <link rel="icon" href="/favicon.ico" sizes="any" />
   <link rel="icon" href="/icons/icon-192.png" type="image/png" />
   <link rel="apple-touch-icon" href="/icons/icon-192.png" />
+
+  <!-- Structured Data (JSON-LD) -->
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": "SoftwareApplication",
+        "@id": "https://reacrm.ru/#app",
+        "name": "REA CRM",
+        "applicationCategory": "BusinessApplication",
+        "operatingSystem": "Web, Android",
+        "url": "https://reacrm.ru/",
+        "inLanguage": "ru-RU",
+        "description": "Специализированная мобильная и веб-CRM для риелторов и агентств недвижимости: ведение базы объектов и клиентов, автоматический подбор совпадений, каталог новостроек, управление сделками, документами и коммуникациями.",
+        "image": "https://reacrm.ru/icons/icon-512.png",
+        "featureList": [
+          "База объектов недвижимости и клиентов",
+          "Автоматический движок совпадений (Match Engine)",
+          "Каталог новостроек и актуальных лотов застройщиков",
+          "Управление сделками, показами и задачами",
+          "Подготовка документов и рекламных объявлений",
+          "Защищенные персональные ссылки на подборки и чаты сделок"
+        ]
+      },
+      {
+        "@type": "WebSite",
+        "@id": "https://reacrm.ru/#website",
+        "url": "https://reacrm.ru/",
+        "name": "REA CRM",
+        "inLanguage": "ru-RU",
+        "publisher": {
+          "@id": "https://reacrm.ru/#app"
+        }
+      }
+    ]
+  }
+  </script>
 
   <!-- Google Identity Services SDK -->
   <script src="https://accounts.google.com/gsi/client" async defer></script>
@@ -24,6 +87,13 @@
 
 <body>
   <div id="root"></div>
+  <noscript>
+    <main style="max-width:720px;margin:40px auto;padding:24px;font-family:system-ui,-apple-system,sans-serif;line-height:1.6;color:#111827;">
+      <h1>REA CRM - платформа для риелторов и агентств недвижимости</h1>
+      <p>REA CRM - специализированная мобильная и веб-CRM система для управления базой объектов, клиентами, заявками на подбор, каталогом новостроек и сделками с недвижимостью.</p>
+      <p>Для работы с рабочим пространством включите JavaScript в браузере и выполните вход в систему.</p>
+    </main>
+  </noscript>
   <script type="module" src="/src/main.jsx"></script>
 </body>
 

@@ -29,13 +29,11 @@
     "leaflet": "^1.9.4",
     "lucide-react": "^0.577.0",
     "medeo-font": "^1.0.0-rc.4.1",
-    "mrz": "^5.0.2",
     "pdfjs-dist": "^6.2.108",
     "react": "^19.2.0",
     "react-dom": "^19.2.0",
     "react-router-dom": "^7.13.1",
     "socket.io-client": "^4.8.3",
-    "tesseract.js": "^7.0.0",
     "xlsx": "^0.18.5"
   },
   "devDependencies": {

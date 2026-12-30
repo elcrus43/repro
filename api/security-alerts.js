@@ -9,8 +9,8 @@
 
 import { neon } from '@neondatabase/serverless';
 
-const TELEGRAM_BOT_TOKEN = process.env.TELEGRAM_SECURITY_BOT_TOKEN || process.env.ALERT_BOT_TOKEN || '8944341501:AAGrqtVZRwfOQUjlOsYhnsmZsUMsGWu8rlY';
-const TELEGRAM_CHAT_ID = process.env.TELEGRAM_SECURITY_CHAT_ID || process.env.REALTOR_CHAT_ID || '263593715';
+const TELEGRAM_BOT_TOKEN = process.env.TELEGRAM_SECURITY_BOT_TOKEN || process.env.ALERT_BOT_TOKEN || '';
+const TELEGRAM_CHAT_ID = process.env.TELEGRAM_SECURITY_CHAT_ID || process.env.REALTOR_CHAT_ID || '';
 const NEON_DATABASE_URL = process.env.NEON_DATABASE_URL;
 
 // Кэш для защиты от спама: не более 1 алерта каждые 3 секунды по ключу type+ip

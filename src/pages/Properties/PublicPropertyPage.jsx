@@ -4,6 +4,7 @@ import { neonDb } from '../../lib/neon';
 import { MapPin, Home, Maximize, Layers, Phone, MessageCircle } from 'lucide-react';
 import { formatNumber, stripPhone } from '../../utils/format';
 import { PROPERTY_TYPES } from '../../data/constants';
+import { usePageMeta } from '../../hooks/usePageMeta';
 
 export function PublicPropertyPage() {
     const { slug } = useParams();
@@ -11,6 +12,11 @@ export function PublicPropertyPage() {
     const [error, setError] = useState(null);
     const [property, setProperty] = useState(null);
     const [agent, setAgent] = useState(null);
+
+    usePageMeta({
+        title: property?.title ? `${property.title} - REA CRM` : 'Объект недвижимости - REA CRM',
+        noindex: true,
+    });
 
     const fetchData = useCallback(async () => {
         try {
