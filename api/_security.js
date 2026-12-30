@@ -14,9 +14,16 @@ const ALLOWED_ORIGINS = new Set([
   'https://localhost',
 ]);
 
+const LOCALHOST_ORIGIN_RE = /^https?:\/\/(?:localhost|127\.0\.0\.1)(?::\d{1,5})?$/;
+
 export function applyCors(req, res, methods = 'POST, OPTIONS') {
   const origin = req?.headers?.origin || '';
-  if (origin && (ALLOWED_ORIGINS.has(origin) || origin.endsWith('.vercel.app'))) {
+  if (
+    origin &&
+    (ALLOWED_ORIGINS.has(origin) ||
+      origin.endsWith('.vercel.app') ||
+      LOCALHOST_ORIGIN_RE.test(origin))
+  ) {
     res.setHeader('Access-Control-Allow-Origin', origin);
     res.setHeader('Vary', 'Origin');
   }

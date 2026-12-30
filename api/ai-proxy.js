@@ -655,6 +655,41 @@ async function handleRunCma(property) {
   const yourPrice = Number(property.property_price || property.price || 0);
   const rooms = property.rooms !== undefined && property.rooms !== null ? parseInt(property.rooms) : 1;
 
+  // Ручные аналоги, добавленные риелтором (Авито / Циан / Домклик / и др.)
+  const ALLOWED_MANUAL_SOURCES = new Set(['AVITO', 'CIAN', 'YANDEX', 'M2', 'DOMCLICK', 'MANUAL']);
+  const manualAnalogs = Array.isArray(property.manual_analogs)
+    ? property.manual_analogs
+        .slice(0, 20)
+        .map((item, idx) => {
+          const price = Number(item?.price);
+          const area = parseFloat(item?.total_area);
+          if (!Number.isFinite(price) || price <= 0 || !Number.isFinite(area) || area <= 0) return null;
+          const rawSource = String(item?.source || 'MANUAL').toUpperCase().trim();
+          const source = ALLOWED_MANUAL_SOURCES.has(rawSource) ? rawSource : 'MANUAL';
+          const rawUrl = String(item?.source_url || '').trim();
+          const safeUrl = /^https?:\/\//i.test(rawUrl) ? rawUrl : '';
+          return {
+            source,
+            source_id: `manual-${idx + 1}`,
+            source_url: safeUrl,
+            title: String(item?.title || `Аналог ${idx + 1}`).slice(0, 120),
+            price,
+            rooms: item?.rooms !== undefined && item?.rooms !== null && item?.rooms !== '' ? parseInt(item.rooms, 10) : rooms,
+            total_area: area,
+            floor: item?.floor ? parseInt(item.floor, 10) : null,
+            total_floors: item?.total_floors ? parseInt(item.total_floors, 10) : null,
+            last_seen_at: new Date().toISOString(),
+            is_manual: true
+          };
+        })
+        .filter(Boolean)
+    : [];
+
+  if (manualAnalogs.length > 0) {
+    // Ставим ручные аналоги первыми, чтобы они точно попали в выборку и таблицу
+    analogs = [...manualAnalogs, ...analogs];
+  }
+
   // Fallback: если объявлений-аналогов нет, строим полноценный СМА по реальным сделкам Росреестра
   if (analogs.length === 0 && rosreestr && rosreestr.median_price_per_sqm > 0) {
     const medM2 = rosreestr.median_price_per_sqm;
@@ -855,7 +890,7 @@ ${analogsText}
   }
 
   return {
-    analogs: filteredAnalogs.slice(0, 10).map(a => ({
+    analogs: filteredAnalogs.slice(0, 15).map(a => ({
       source: a.source,
       source_id: a.source_id,
       source_url: a.source_url,
@@ -864,7 +899,8 @@ ${analogsText}
       rooms: a.rooms,
       total_area: parseFloat(a.total_area),
       floor: a.floor,
-      total_floors: a.total_floors
+      total_floors: a.total_floors,
+      is_manual: Boolean(a.is_manual)
     })),
     rosreestr,
     market_min: marketMin,

@@ -1,0 +1,39 @@
+{
+  "developers": [
+    {
+      "id": "zhelezno",
+      "name": "Железно",
+      "urls": ["https://zhcom.ru"]
+    },
+    {
+      "id": "ksm",
+      "name": "КСМ Киров",
+      "urls": ["https://ksm-kirov.ru"]
+    },
+    {
+      "id": "kssk",
+      "name": "КССК",
+      "urls": ["https://kvartiry.kssk.ru"]
+    },
+    {
+      "id": "kino",
+      "name": "Кино Девелопмент",
+      "urls": ["https://kino-dev.ru"]
+    },
+    {
+      "id": "avitek",
+      "name": "УКС Авитек",
+      "urls": ["https://uksavitek.ru"]
+    },
+    {
+      "id": "altai",
+      "name": "Алтай Строй",
+      "urls": ["https://altai-stroi.org"]
+    },
+    {
+      "id": "stroysoyuz",
+      "name": "Стройсоюз",
+      "urls": ["https://stroy-soyuz.ru"]
+    }
+  ]
+}

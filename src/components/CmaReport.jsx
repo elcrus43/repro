@@ -1,8 +1,30 @@
 ﻿import React, { useState, useEffect } from 'react';
-import { X, Loader, ExternalLink, ShieldCheck, HelpCircle, TrendingUp, AlertTriangle } from 'lucide-react';
+import { X, ExternalLink, ShieldCheck, AlertTriangle, Plus, Trash2, RefreshCw } from 'lucide-react';
 import { useToastContext } from './Toast';
 import { getToken } from '../lib/neon';
 import { aiFetch } from '../lib/apiConfig';
+
+const MANUAL_STORAGE_PREFIX = 'cma_manual_analogs_';
+
+function loadManualAnalogs(propertyId) {
+    if (!propertyId || typeof window === 'undefined') return [];
+    try {
+        const raw = window.localStorage.getItem(`${MANUAL_STORAGE_PREFIX}${propertyId}`);
+        const parsed = raw ? JSON.parse(raw) : [];
+        return Array.isArray(parsed) ? parsed : [];
+    } catch {
+        return [];
+    }
+}
+
+function saveManualAnalogs(propertyId, items) {
+    if (!propertyId || typeof window === 'undefined') return;
+    try {
+        window.localStorage.setItem(`${MANUAL_STORAGE_PREFIX}${propertyId}`, JSON.stringify(items));
+    } catch {
+        // ignore quota errors
+    }
+}
 
 export function CmaReport({ property, onClose, onApplyPrice }) {
     const { toast } = useToastContext();
@@ -11,6 +33,15 @@ export function CmaReport({ property, onClose, onApplyPrice }) {
     const [data, setData] = useState(null);
     const [error, setError] = useState(null);
     const [retryKey, setRetryKey] = useState(0);
+    const [manualAnalogs, setManualAnalogs] = useState(() => loadManualAnalogs(property?.id));
+    const [draftAnalog, setDraftAnalog] = useState({
+        source: 'AVITO',
+        price: '',
+        total_area: property?.area_total || property?.total_area || '',
+        floor: '',
+        title: '',
+        source_url: ''
+    });
 
     const steps = [
         "Инициализация анализа...",
@@ -51,7 +82,8 @@ export function CmaReport({ property, onClose, onApplyPrice }) {
                     property_price: property.price || 0,
                     latitude: property.latitude || null,
                     longitude: property.longitude || null,
-                    building_type: property.building_type || null
+                    building_type: property.building_type || null,
+                    manual_analogs: manualAnalogs
                 };
 
                 const token = getToken();
@@ -97,6 +129,41 @@ export function CmaReport({ property, onClose, onApplyPrice }) {
 
         fetchData();
     }, [property, retryKey]);
+
+    const handleAddManualAnalog = () => {
+        const priceNum = Number(String(draftAnalog.price).replace(/[^\d.]/g, ''));
+        const areaNum = parseFloat(String(draftAnalog.total_area).replace(',', '.'));
+        if (!Number.isFinite(priceNum) || priceNum <= 0) {
+            toast.error('Укажите цену аналога в рублях');
+            return;
+        }
+        if (!Number.isFinite(areaNum) || areaNum <= 0) {
+            toast.error('Укажите площадь аналога в м²');
+            return;
+        }
+        const nextItem = {
+            source: draftAnalog.source || 'AVITO',
+            price: Math.round(priceNum),
+            total_area: areaNum,
+            floor: draftAnalog.floor ? parseInt(draftAnalog.floor, 10) : null,
+            title: (draftAnalog.title || '').trim() || `Аналог ${manualAnalogs.length + 1}`,
+            source_url: (draftAnalog.source_url || '').trim()
+        };
+        const next = [...manualAnalogs, nextItem].slice(0, 20);
+        setManualAnalogs(next);
+        saveManualAnalogs(property?.id, next);
+        setDraftAnalog(prev => ({ ...prev, price: '', floor: '', title: '', source_url: '' }));
+    };
+
+    const handleRemoveManualAnalog = (idx) => {
+        const next = manualAnalogs.filter((_, i) => i !== idx);
+        setManualAnalogs(next);
+        saveManualAnalogs(property?.id, next);
+    };
+
+    const handleRecalcWithManual = () => {
+        setRetryKey(k => k + 1);
+    };
 
     const formatPrice = (val) => {
         if (!val) return '-';
@@ -205,12 +272,14 @@ export function CmaReport({ property, onClose, onApplyPrice }) {
                                         CIAN: { bg: '#0055ff', text: 'white' },
                                         YANDEX: { bg: '#ff0000', text: 'white' },
                                         M2: { bg: '#002244', text: 'white' },
+                                        DOMCLICK: { bg: '#16a34a', text: 'white' },
+                                        MANUAL: { bg: '#475569', text: 'white' },
                                         ROSREESTR: { bg: '#0f766e', text: 'white' }
                                     };
                                     const style = colors[src] || { bg: 'var(--bg-light)', text: 'var(--text)' };
                                     return (
                                         <span key={src} style={{ ...styles.sourceBadge, backgroundColor: style.bg, color: style.text }}>
-                                            {src === 'ROSREESTR' ? 'РОСРЕЕСТР' : src}: {count}
+                                            {src === 'ROSREESTR' ? 'РОСРЕЕСТР' : src === 'MANUAL' ? 'ВРУЧНУЮ' : src === 'DOMCLICK' ? 'ДОМКЛИК' : src}: {count}
                                         </span>
                                     );
                                 })}
@@ -368,6 +437,93 @@ export function CmaReport({ property, onClose, onApplyPrice }) {
                             </div>
                         </div>
                     )}
+
+                    {/* Manual analogs section */}
+                    <div style={styles.sectionCard}>
+                        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 12, flexWrap: 'wrap', marginBottom: 12 }}>
+                            <span style={styles.sectionTitle}>Ручные аналоги (Авито / Циан / Домклик)</span>
+                            {manualAnalogs.length > 0 && (
+                                <button type="button" style={{ ...styles.optionBtn, backgroundColor: 'var(--primary)', color: 'white', borderColor: 'var(--primary)', padding: '8px 14px', fontSize: 13 }} onClick={handleRecalcWithManual}>
+                                    <RefreshCw size={14} /> Пересчитать СМА ({manualAnalogs.length})
+                                </button>
+                            )}
+                        </div>
+                        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(125px, 1fr))', gap: 8, marginBottom: 10 }}>
+                            <select
+                                value={draftAnalog.source}
+                                onChange={(e) => setDraftAnalog(prev => ({ ...prev, source: e.target.value }))}
+                                style={styles.manualInput}
+                                aria-label="Площадка аналога"
+                            >
+                                <option value="AVITO">Авито</option>
+                                <option value="CIAN">Циан</option>
+                                <option value="DOMCLICK">Домклик</option>
+                                <option value="YANDEX">Яндекс</option>
+                                <option value="MANUAL">Другое</option>
+                            </select>
+                            <input
+                                type="number"
+                                min="1"
+                                placeholder="Цена, ₽"
+                                value={draftAnalog.price}
+                                onChange={(e) => setDraftAnalog(prev => ({ ...prev, price: e.target.value }))}
+                                style={styles.manualInput}
+                                aria-label="Цена аналога"
+                            />
+                            <input
+                                type="number"
+                                min="1"
+                                step="0.1"
+                                placeholder="Площадь, м²"
+                                value={draftAnalog.total_area}
+                                onChange={(e) => setDraftAnalog(prev => ({ ...prev, total_area: e.target.value }))}
+                                style={styles.manualInput}
+                                aria-label="Площадь аналога"
+                            />
+                            <input
+                                type="number"
+                                min="1"
+                                placeholder="Этаж"
+                                value={draftAnalog.floor}
+                                onChange={(e) => setDraftAnalog(prev => ({ ...prev, floor: e.target.value }))}
+                                style={styles.manualInput}
+                                aria-label="Этаж аналога"
+                            />
+                            <input
+                                type="text"
+                                placeholder="Ссылка или заметка"
+                                value={draftAnalog.source_url}
+                                onChange={(e) => setDraftAnalog(prev => ({ ...prev, source_url: e.target.value }))}
+                                style={styles.manualInput}
+                                aria-label="Ссылка на объявление"
+                            />
+                            <button type="button" style={{ ...styles.optionBtn, padding: '8px 12px', fontSize: 13 }} onClick={handleAddManualAnalog}>
+                                <Plus size={14} /> Добавить
+                            </button>
+                        </div>
+                        {manualAnalogs.length > 0 ? (
+                            <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
+                                {manualAnalogs.map((item, idx) => (
+                                    <div key={idx} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 10, padding: '8px 12px', background: 'var(--surface)', borderRadius: 10, fontSize: 13 }}>
+                                        <span style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>
+                                            <strong>{item.source}</strong>
+                                            <span>{formatPrice(item.price)}</span>
+                                            <span>{item.total_area} м²</span>
+                                            <span style={{ color: 'var(--text-secondary)' }}>{formatPrice(Math.round(item.price / item.total_area))}/м²</span>
+                                            {item.floor ? <span style={{ color: 'var(--text-secondary)' }}>{item.floor} эт.</span> : null}
+                                        </span>
+                                        <button type="button" onClick={() => handleRemoveManualAnalog(idx)} style={{ border: 'none', background: 'transparent', color: 'var(--danger)', cursor: 'pointer', padding: 4 }} aria-label="Удалить аналог">
+                                            <Trash2 size={14} />
+                                        </button>
+                                    </div>
+                                ))}
+                            </div>
+                        ) : (
+                            <div style={{ fontSize: 12, color: 'var(--text-secondary)' }}>
+                                Добавьте 3-5 похожих объявлений с Авито или Циан - они объединятся со сделками Росреестра и пересчитают коридор цен.
+                            </div>
+                        )}
+                    </div>
 
                     {/* Recommendations Text */}
                     <div style={styles.sectionCard}>
@@ -722,6 +878,16 @@ const styles = {
         alignItems: 'center',
         gap: 4,
         fontSize: 13
+    },
+    manualInput: {
+        border: '1px solid var(--border-light)',
+        background: 'var(--surface)',
+        color: 'var(--text)',
+        borderRadius: 10,
+        padding: '8px 10px',
+        fontSize: 13,
+        width: '100%',
+        boxSizing: 'border-box'
     },
     footer: {
         padding: '20px 28px',
