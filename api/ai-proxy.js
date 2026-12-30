@@ -16,6 +16,7 @@ import jwt from 'jsonwebtoken';
 import crypto from 'crypto';
 import { searchRealEstateNews, adaptNewsItemForStory, fetchProxiedImage } from './_news-search.js';
 import { applyCors, getClientIp, checkRateLimit } from './_security.js';
+import { lookupRosreestrCma } from './_rosreestr-cma.js';
 
 const GEMINI_API_KEY = process.env.GEMINI_API_KEY || process.env.VITE_GEMINI_API_KEY;
 const ZHIPU_API_KEY = process.env.ZHIPU_API_KEY || process.env.VITE_ZHIPU_API_KEY;
@@ -623,19 +624,117 @@ async function handleParseHouse(prompt) {
 }
 
 async function handleRunCma(property) {
-  if (!NEON_DATABASE_URL) {
+  console.log('[handleRunCma] Inputs:', JSON.stringify(property));
+
+  let rosreestr = null;
+  try {
+    rosreestr = await lookupRosreestrCma(property);
+  } catch (err) {
+    console.warn('[CMA] Rosreestr lookup failed:', err.message);
+  }
+
+  let analogs = [];
+  let usedStale = false;
+  if (NEON_DATABASE_URL) {
+    try {
+      const sql = neon(NEON_DATABASE_URL);
+      analogs = await findLocalAnalogs(sql, property);
+      if (analogs.length === 0) {
+        analogs = await findLocalAnalogs(sql, property, { allowStale: true });
+        usedStale = analogs.length > 0;
+        if (usedStale) console.warn('[CMA] No fresh listings found, falling back to stale cache');
+      }
+    } catch (err) {
+      console.warn('[CMA] Neon analogs lookup failed, falling back to Rosreestr:', err.message);
+    }
+  } else if (!rosreestr) {
     throw new Error('Database not configured on server');
   }
 
-  console.log('[handleRunCma] Inputs:', JSON.stringify(property));
+  const totalArea = parseFloat(property.total_area || property.area_total || 40);
+  const yourPrice = Number(property.property_price || property.price || 0);
+  const rooms = property.rooms !== undefined && property.rooms !== null ? parseInt(property.rooms) : 1;
 
-  const sql = neon(NEON_DATABASE_URL);
-  let analogs = await findLocalAnalogs(sql, property);
-  let usedStale = false;
-  if (analogs.length === 0) {
-    analogs = await findLocalAnalogs(sql, property, { allowStale: true });
-    usedStale = analogs.length > 0;
-    if (usedStale) console.warn('[CMA] No fresh listings found, falling back to stale cache');
+  // Fallback: если объявлений-аналогов нет, строим полноценный СМА по реальным сделкам Росреестра
+  if (analogs.length === 0 && rosreestr && rosreestr.median_price_per_sqm > 0) {
+    const medM2 = rosreestr.median_price_per_sqm;
+    const marketAvg = rosreestr.estimated_price || Math.round(medM2 * totalArea);
+    const marketMin = Math.round(marketAvg * 0.9);
+    const marketMax = Math.round(marketAvg * 1.1);
+    const positionPct = marketAvg > 0 && yourPrice > 0
+      ? parseFloat((((yourPrice - marketAvg) / marketAvg) * 100).toFixed(1))
+      : 0.0;
+
+    let daysForecastCurrent = 30;
+    if (positionPct > 15) daysForecastCurrent = Math.round(90 + positionPct * 2);
+    else if (positionPct > 5) daysForecastCurrent = Math.round(60 + positionPct * 1.5);
+    else if (positionPct >= -5) daysForecastCurrent = Math.round(30 + Math.max(-10, positionPct));
+    else daysForecastCurrent = Math.max(10, Math.round(20 + positionPct));
+
+    const matchLevelRu = rosreestr.match_level === 'quarter'
+      ? 'кадастровому кварталу'
+      : rosreestr.match_level === 'street' ? 'улице' : 'городу';
+    const confidence = rosreestr.deals_count >= 50 ? 'HIGH' : rosreestr.deals_count >= 10 ? 'MEDIUM' : 'LOW';
+
+    const rosreestrPrompt = `Ты - профессиональный аналитик рынка недвижимости. Напиши краткое экспертное заключение (3-5 предложений) на русском языке на основе реальных зарегистрированных сделок Росреестра (Q3 2026).
+Параметры объекта:
+- Город: ${property.city || rosreestr.territory || 'Не указан'}
+- Адрес: ${property.address || 'Не указан'}
+- Комнат: ${rooms}
+- Площадь: ${totalArea} кв.м.
+- Заявленная цена: ${yourPrice} руб.
+
+Данные Росреестра по ${matchLevelRu} "${rosreestr.match_label}":
+- Сделок: ${rosreestr.deals_count} (ДКП: ${rosreestr.dkp_count}, ДДУ: ${rosreestr.ddu_count})
+- Медианная цена за кв.м: ${medM2} руб.
+- Ориентир стоимости объекта по площади: ${marketAvg} руб.
+- Отклонение заявленной цены от медианы сделок: ${positionPct}%
+
+Оцени цену, укажи риски (долгая продажа или недополученная выгода) и отметь, что выгрузка Росреестра обезличена до уровня квартала и улицы (без номеров домов). Простой сплошной текст без markdown и длинных тире.`;
+
+    let recommendation = '';
+    try {
+      recommendation = await handleGenerateAd(rosreestrPrompt);
+    } catch (err) {
+      console.error('[CMA AI Error]:', err.message);
+      const base = `По данным Росреестра (Q3 2026, привязка по ${matchLevelRu} ${rosreestr.match_label}) зарегистрировано ${rosreestr.deals_count} сделок (ДКП: ${rosreestr.dkp_count}, ДДУ: ${rosreestr.ddu_count}), медиана ${medM2.toLocaleString('ru-RU')} руб./м2, ориентир для ${totalArea} м2 - ${marketAvg.toLocaleString('ru-RU')} руб.`;
+      if (yourPrice <= 0) {
+        recommendation = `${base} Укажите цену объекта, чтобы оценить отклонение от реальных сделок.`;
+      } else if (positionPct > 15) {
+        recommendation = `${base} Заявленная цена (${yourPrice.toLocaleString('ru-RU')} руб.) выше медианы на ${positionPct}%, есть риск затяжной продажи.`;
+      } else if (positionPct > 5) {
+        recommendation = `${base} Заявленная цена выше медианы на ${positionPct}%. Для уверенного спроса рассмотрите корректировку ближе к ${marketAvg.toLocaleString('ru-RU')} руб.`;
+      } else if (positionPct >= -5) {
+        recommendation = `${base} Заявленная цена находится в рыночном коридоре (отклонение ${positionPct}%).`;
+      } else {
+        recommendation = `${base} Заявленная цена ниже медианы сделок на ${Math.abs(positionPct)}%: это ускорит продажу, но возможна недополученная выгода.`;
+      }
+    }
+
+    return {
+      analogs: [],
+      rosreestr,
+      market_min: marketMin,
+      market_avg: marketAvg,
+      market_max: marketMax,
+      price_per_sqm_avg: medM2,
+      price_per_sqm_median: medM2,
+      your_price: yourPrice,
+      position_pct: positionPct,
+      recommendation,
+      price_fast: marketMin,
+      price_optimal: marketAvg,
+      price_premium: marketMax,
+      days_forecast_current: daysForecastCurrent,
+      days_forecast_optimal: 30,
+      sources_count: { ROSREESTR: rosreestr.deals_count },
+      confidence,
+      data_as_of: null,
+      sample_size: rosreestr.deals_count,
+      freshness_days: CMA_FRESH_DAYS,
+      data_stale: false,
+      rosreestr_only: true
+    };
   }
 
   if (analogs.length === 0) {
@@ -666,7 +765,6 @@ async function handleRunCma(property) {
   const dataAsOf = newestSeenTs ? new Date(newestSeenTs).toISOString() : null;
 
   const finalPricesPerSqm = filteredAnalogs.map(a => Number(a.price) / parseFloat(a.total_area));
-  const totalArea = parseFloat(property.total_area || property.area_total || 40);
   
   const sum = finalPricesPerSqm.reduce((acc, p) => acc + p, 0);
   const pricePerSqmAvg = Math.round(sum / finalPricesPerSqm.length);
@@ -685,7 +783,6 @@ async function handleRunCma(property) {
   const priceOptimal = marketAvg;
   const pricePremium = marketMax;
 
-  const yourPrice = Number(property.property_price || property.price || 0);
   const positionPct = marketAvg > 0 ? parseFloat((((yourPrice - marketAvg) / marketAvg) * 100).toFixed(1)) : 0.0;
 
   let daysForecastCurrent = 30;
@@ -707,12 +804,15 @@ async function handleRunCma(property) {
 
   const confidence = filteredAnalogs.length >= 15 ? 'HIGH' : filteredAnalogs.length >= 5 ? 'MEDIUM' : 'LOW';
 
-  const rooms = property.rooms !== undefined && property.rooms !== null ? parseInt(property.rooms) : 1;
   const analogsText = filteredAnalogs.slice(0, 10).map(a => 
     `- ${a.source} (${a.title || 'Объект'}): ${Number(a.price).toLocaleString('ru-RU')} руб., площадь: ${a.total_area} кв.м., этаж: ${a.floor}/${a.total_floors}`
   ).join('\n');
 
-  const aiPrompt = `Ты — профессиональный аналитик рынка недвижимости. Сделай сравнительный маркетинговый анализ (СМА) для следующего объекта:
+  const rosreestrBlock = rosreestr
+    ? `\nДанные Росреестра (реальные сделки, Q3 2026, ${rosreestr.match_level === 'quarter' ? 'квартал' : rosreestr.match_level === 'street' ? 'улица' : 'город'} "${rosreestr.match_label}"):\n- Сделок: ${rosreestr.deals_count} (ДКП: ${rosreestr.dkp_count}, ДДУ: ${rosreestr.ddu_count})\n- Медиана за кв.м: ${rosreestr.median_price_per_sqm} руб.\n- Ориентир по площади объекта: ${rosreestr.estimated_price} руб.\n- Отклонение заявленной цены от Росреестра: ${rosreestr.diff_vs_your_price_pct !== null ? `${rosreestr.diff_vs_your_price_pct}%` : 'нет цены'}\n`
+    : '';
+
+  const aiPrompt = `Ты - профессиональный аналитик рынка недвижимости. Сделай сравнительный маркетинговый анализ (СМА) для следующего объекта:
 Параметры объекта:
 - Город: ${property.city || 'Москва'}
 - Район: ${property.district || 'Не указан'}
@@ -722,7 +822,7 @@ async function handleRunCma(property) {
 - Тип здания: ${property.building_type || 'Не указан'}
 - Заявленная цена: ${yourPrice} руб.
 
-Рыночные показатели по аналогичным объектам (найдено аналогов: ${filteredAnalogs.length}):
+Рыночные показатели по аналогичным объявлениям (найдено аналогов: ${filteredAnalogs.length}):
 - Минимальная цена: ${marketMin} руб.
 - Средняя цена: ${marketAvg} руб.
 - Максимальная цена: ${marketMax} руб.
@@ -730,13 +830,13 @@ async function handleRunCma(property) {
 - Медианная цена за кв.м: ${pricePerSqmMedian} руб.
 - Отклонение заявленной цены от рынка: ${positionPct}%
 - Данные обновлены: ${dataAsOf || 'нет данных'}
-
+${rosreestrBlock}
 Конкурирующие предложения на рынке:
 ${analogsText}
 
-Напиши краткую экспертную рекомендацию для собственника (3-5 предложений) на русском языке. 
-Оцени правильность позиционирования цены, укажи риски (простой объекта, упущенная выгода) и предложи оптимальные действия. 
-Ответ должен быть в виде простого сплошного текста, без какого-либо форматирования markdown (без звездочек, без жирного шрифта, без списков, без заголовков).`;
+Напиши краткую экспертную рекомендацию для собственника (3-5 предложений) на русском языке.
+Оцени правильность позиционирования цены, сопоставь ее с реальными сделками Росреестра (если они есть), укажи риски (простой объекта, упущенная выгода) и предложи оптимальные действия.
+Ответ должен быть в виде простого сплошного текста, без какого-либо форматирования markdown и без длинных тире.`;
 
   let recommendation = '';
   try {
@@ -766,6 +866,7 @@ ${analogsText}
       floor: a.floor,
       total_floors: a.total_floors
     })),
+    rosreestr,
     market_min: marketMin,
     market_avg: marketAvg,
     market_max: marketMax,

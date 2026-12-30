@@ -111,9 +111,13 @@ export async function aiFetch(options = {}) {
     return await fetch(url, options);
   } catch (err) {
     const isNetworkErr = err.name !== 'AbortError';
-    if (isNetworkErr && /^https?:\/\//.test(url)) {
+    if (isNetworkErr) {
+      const currentOrigin = typeof window !== 'undefined' ? window.location.origin : '';
       const fallbackUrl = buildApiUrl('/api/ai-proxy', FALLBACK_API_ORIGIN);
-      if (fallbackUrl !== url) {
+      const isSameOrigin = url.startsWith('/')
+        ? currentOrigin === FALLBACK_API_ORIGIN
+        : url === fallbackUrl;
+      if (!isSameOrigin && fallbackUrl !== url) {
         console.warn(`[apiConfig] AI request to ${url} failed (${err.message}). Retrying with fallback: ${fallbackUrl}`);
         return fetch(fallbackUrl, options);
       }

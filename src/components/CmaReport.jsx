@@ -10,11 +10,12 @@ export function CmaReport({ property, onClose, onApplyPrice }) {
     const [step, setStep] = useState(0);
     const [data, setData] = useState(null);
     const [error, setError] = useState(null);
+    const [retryKey, setRetryKey] = useState(0);
 
     const steps = [
-        "Инициализация парсинга...",
-        "Параллельный опрос Avito и CIAN...",
-        "Запрос данных с Яндекс Недвижимость и M2...",
+        "Инициализация анализа...",
+        "Запрос аналогов из базы объявлений...",
+        "Сверка со сделками Росреестра (Q3 2026)...",
         "Агрегация и фильтрация выбросов...",
         "Генерация ценового отчета..."
     ];
@@ -31,10 +32,17 @@ export function CmaReport({ property, onClose, onApplyPrice }) {
     // Fetch CMA data from API
     useEffect(() => {
         const fetchData = async () => {
+            setLoading(true);
+            setError(null);
+            setStep(0);
             try {
                 const body = {
                     city: property.city || 'Москва',
                     district: property.district || '',
+                    address: property.address || '',
+                    street: property.street || '',
+                    cadastral_number: property.cadastral_number || '',
+                    year_build: property.year_build || property.build_year || null,
                     rooms: property.rooms !== undefined && property.rooms !== null ? property.rooms : 0,
                     total_area: property.area_total || property.total_area || 40,
                     floor: property.floor || 1,
@@ -61,21 +69,34 @@ export function CmaReport({ property, onClose, onApplyPrice }) {
 
                 if (!res.ok) {
                     const errText = await res.text();
-                    throw new Error(errText || 'Не удалось загрузить отчет СМА');
+                    let parsedMsg = errText;
+                    try {
+                        const errJson = JSON.parse(errText);
+                        if (errJson?.error) parsedMsg = errJson.error;
+                    } catch {
+                        // ignore JSON parse errors
+                    }
+                    throw new Error(parsedMsg || 'Не удалось загрузить отчет СМА');
                 }
 
                 const json = await res.json();
                 setData(json);
             } catch (err) {
                 console.error('[CmaReport] Fetch failed:', err);
-                setError(err.message || 'Ошибка подключения к бэкенду');
+                const msg = err?.message || '';
+                const isNetErr = msg === 'Failed to fetch' || msg.includes('NetworkError') || msg.includes('Load failed');
+                setError(
+                    isNetErr
+                        ? 'Не удалось связаться с сервером анализа. Проверьте интернет или повторите попытку через пару секунд.'
+                        : (msg || 'Ошибка подключения к бэкенду')
+                );
             } finally {
                 setLoading(false);
             }
         };
 
         fetchData();
-    }, [property]);
+    }, [property, retryKey]);
 
     const formatPrice = (val) => {
         if (!val) return '-';
@@ -104,16 +125,19 @@ export function CmaReport({ property, onClose, onApplyPrice }) {
                     <AlertTriangle size={48} color="var(--danger)" style={{ marginBottom: 16 }} />
                     <div style={styles.errorTitle}>Не удалось построить СМА-отчет</div>
                     <div style={styles.errorText}>{error}</div>
-                    <div style={{ display: 'flex', gap: 12, width: '100%', justifyContent: 'center' }}>
+                    <div style={{ display: 'flex', gap: 10, width: '100%', justifyContent: 'center', flexWrap: 'wrap' }}>
+                        <button style={{ ...styles.optionBtn, flex: 1, minWidth: 110 }} onClick={() => setRetryKey(k => k + 1)}>
+                            Повторить
+                        </button>
                         <a 
                             href="https://www.avito.ru/evaluation/realty" 
                             target="_blank" 
                             rel="noopener noreferrer" 
-                            style={{ ...styles.avitoBtn, flex: 1, textAlign: 'center', justifyContent: 'center' }}
+                            style={{ ...styles.avitoBtn, flex: 1, minWidth: 130, textAlign: 'center', justifyContent: 'center' }}
                         >
                             Оценка Авито
                         </a>
-                        <button style={{ ...styles.closeBtn, flex: 1 }} onClick={onClose}>Закрыть</button>
+                        <button style={{ ...styles.closeBtn, flex: 1, minWidth: 100 }} onClick={onClose}>Закрыть</button>
                     </div>
                 </div>
             </div>
@@ -180,18 +204,21 @@ export function CmaReport({ property, onClose, onApplyPrice }) {
                                         AVITO: { bg: '#9acd32', text: 'white' },
                                         CIAN: { bg: '#0055ff', text: 'white' },
                                         YANDEX: { bg: '#ff0000', text: 'white' },
-                                        M2: { bg: '#002244', text: 'white' }
+                                        M2: { bg: '#002244', text: 'white' },
+                                        ROSREESTR: { bg: '#0f766e', text: 'white' }
                                     };
                                     const style = colors[src] || { bg: 'var(--bg-light)', text: 'var(--text)' };
                                     return (
                                         <span key={src} style={{ ...styles.sourceBadge, backgroundColor: style.bg, color: style.text }}>
-                                            {src}: {count}
+                                            {src === 'ROSREESTR' ? 'РОСРЕЕСТР' : src}: {count}
                                         </span>
                                     );
                                 })}
                             </div>
                             <div style={styles.freshness}>
-                                {data.sample_size != null ? `В выборке: ${data.sample_size} объявл.` : ''}
+                                {data.rosreestr_only
+                                    ? `Основа расчета: сделки Росреестра (${data.sample_size} шт., Q3 2026)`
+                                    : (data.sample_size != null ? `В выборке: ${data.sample_size} объявл.` : '')}
                                 {data.data_as_of ? ` · обновлено ${new Date(data.data_as_of).toLocaleDateString('ru-RU')}` : ''}
                                 {data.data_stale ? ' · данные устарели' : ''}
                             </div>
@@ -285,6 +312,63 @@ export function CmaReport({ property, onClose, onApplyPrice }) {
                         </div>
                     </div>
 
+                    {/* Rosreestr real transactions block */}
+                    {data.rosreestr && (
+                        <div style={{ ...styles.sectionCard, border: '1px solid rgba(15,118,110,0.22)' }}>
+                            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 12, flexWrap: 'wrap', marginBottom: 12 }}>
+                                <span style={styles.sectionTitle}>Росреестр: реальные сделки (Q3 2026)</span>
+                                <span style={{ ...styles.sourceBadge, backgroundColor: '#0f766e', color: 'white' }}>
+                                    {data.rosreestr.match_level === 'quarter'
+                                        ? 'По кварталу'
+                                        : data.rosreestr.match_level === 'street' ? 'По улице' : 'По городу'}
+                                    : {data.rosreestr.match_label}
+                                </span>
+                            </div>
+                            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(160px, 1fr))', gap: 12, marginBottom: 10 }}>
+                                <div style={{ background: 'var(--surface)', borderRadius: 14, padding: '12px 14px' }}>
+                                    <div style={styles.statsCardTitle}>Медиана цены за м²</div>
+                                    <div style={{ fontSize: 18, fontWeight: 600, fontVariantNumeric: 'tabular-nums', marginTop: 4 }}>
+                                        {formatPrice(data.rosreestr.median_price_per_sqm)}
+                                    </div>
+                                </div>
+                                <div style={{ background: 'var(--surface)', borderRadius: 14, padding: '12px 14px' }}>
+                                    <div style={styles.statsCardTitle}>Ориентир по площади</div>
+                                    <div style={{ fontSize: 18, fontWeight: 600, fontVariantNumeric: 'tabular-nums', marginTop: 4 }}>
+                                        {formatPrice(data.rosreestr.estimated_price)}
+                                    </div>
+                                </div>
+                                <div style={{ background: 'var(--surface)', borderRadius: 14, padding: '12px 14px' }}>
+                                    <div style={styles.statsCardTitle}>Сделок (ДКП / ДДУ)</div>
+                                    <div style={{ fontSize: 18, fontWeight: 600, fontVariantNumeric: 'tabular-nums', marginTop: 4 }}>
+                                        {data.rosreestr.deals_count} ({data.rosreestr.dkp_count} / {data.rosreestr.ddu_count})
+                                    </div>
+                                </div>
+                                {data.rosreestr.diff_vs_your_price_pct !== null && (
+                                    <div style={{ background: 'var(--surface)', borderRadius: 14, padding: '12px 14px' }}>
+                                        <div style={styles.statsCardTitle}>Ваша цена к медиане</div>
+                                        <div style={{
+                                            fontSize: 18,
+                                            fontWeight: 600,
+                                            fontVariantNumeric: 'tabular-nums',
+                                            marginTop: 4,
+                                            color: Math.abs(data.rosreestr.diff_vs_your_price_pct) <= 5 ? '#10b981' : '#f59e0b'
+                                        }}>
+                                            {data.rosreestr.diff_vs_your_price_pct > 0 ? `+${data.rosreestr.diff_vs_your_price_pct}` : data.rosreestr.diff_vs_your_price_pct}%
+                                        </div>
+                                    </div>
+                                )}
+                            </div>
+                            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 12, flexWrap: 'wrap', fontSize: 12, color: 'var(--text-secondary)' }}>
+                                <span>{data.rosreestr.note}</span>
+                                {data.rosreestr.nspd_url && (
+                                    <a href={data.rosreestr.nspd_url} target="_blank" rel="noopener noreferrer" style={styles.tableLink}>
+                                        Открыть квартал на НСПД <ExternalLink size={12} />
+                                    </a>
+                                )}
+                            </div>
+                        </div>
+                    )}
+
                     {/* Recommendations Text */}
                     <div style={styles.sectionCard}>
                         <span style={styles.sectionTitle}>Рекомендации эксперта</span>
@@ -294,6 +378,8 @@ export function CmaReport({ property, onClose, onApplyPrice }) {
                     </div>
 
                     {/* Analog Listings Table */}
+                    {data.analogs.length > 0 && (
+                    <>
                     <div style={styles.sectionTitle}>Конкуренты и аналоги ({data.analogs.length})</div>
                     <div style={styles.tableContainer}>
                         <table style={styles.table}>
@@ -326,9 +412,9 @@ export function CmaReport({ property, onClose, onApplyPrice }) {
                                             </span>
                                         </td>
                                         <td style={{ ...styles.td, fontWeight: 600 }}>{formatPrice(an.price)}</td>
-                                        <td style={styles.td}>{an.total_area ? `${an.total_area} м²` : '—'}</td>
-                                        <td style={styles.td}>{an.total_area ? formatPrice(Math.round(an.price / an.total_area)) : '—'}</td>
-                                        <td style={styles.td}>{an.floor && an.total_floors ? `${an.floor}/${an.total_floors}` : '—'}</td>
+                                        <td style={styles.td}>{an.total_area ? `${an.total_area} м²` : '-'}</td>
+                                        <td style={styles.td}>{an.total_area ? formatPrice(Math.round(an.price / an.total_area)) : '-'}</td>
+                                        <td style={styles.td}>{an.floor && an.total_floors ? `${an.floor}/${an.total_floors}` : '-'}</td>
                                         <td style={styles.td}>
                                             <a href={an.source_url} target="_blank" rel="noopener noreferrer" style={styles.tableLink}>
                                                 {an.title || "Открыть объявление"} <ExternalLink size={12} />
@@ -339,6 +425,8 @@ export function CmaReport({ property, onClose, onApplyPrice }) {
                             </tbody>
                         </table>
                     </div>
+                    </>
+                    )}
                 </div>
 
                 {/* Footer */}
